@@ -27,3 +27,9 @@ Select a master card and choose **Enter** to visit its board. See
 [Portals and position locks](docs/BOARD_FORMAT.md#portals-and-position-locks).
 The five design boards are separate from existing board files. For folder mode
 copy the five design JSON files and their assets directory together.
+
+## Optional N3twork sync
+
+Use **Boards → Connect N3twork** to pair this browser with a trusted N3twork laptop. The app contacts a sync server only after explicit pairing. It sends all browser boards to that laptop. Private edits are never committed to GitHub by the app. Use one editor tab at a time. The laptop stores revisions and each browser keeps its own offline copy. View **Last check** in the menu and verify a new revision in the laptop dashboard before clearing local data.
+
+Folder mode is separate. Sync includes embedded pictures and preserves external references. Browser storage limits apply. Keep independent backups. The app, paired credentials and board data share the GitHub Pages origin with other projects under the same hostname.

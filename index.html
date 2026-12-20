@@ -145,14 +145,18 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 
 @media(prefers-reduced-motion:no-preference){#world.anim{transition:transform var(--t) var(--ease)}}
 
-#portals{background:var(--bg);color:var(--ink);border:0;border-radius:var(--r-panel);padding:var(--space-6);width:min(360px,92vw);box-shadow:var(--lift)}
-#portals::backdrop{background:var(--ink-3)}
+:is(#portals,#network){background:var(--bg);color:var(--ink);border:0;border-radius:var(--r-panel);padding:var(--space-6);width:min(360px,92vw);box-shadow:var(--lift)}
+:is(#portals,#network)::backdrop{background:var(--ink-3)}
 #portals h2{margin:0;padding:var(--space-4);font-size:var(--text-xl)}
 #portals button{overflow-wrap:anywhere}
 #portals [data-remove]{color:var(--bad)}
 #returnBoard{position:fixed;left:var(--space-5);top:72px;background:var(--surface);box-shadow:var(--lift);height:var(--h-bar);padding:0 var(--space-6);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it[data-mark]::after{content:attr(data-mark);position:absolute;right:0;top:0;background:var(--primary);color:var(--on-primary);font:var(--weight-semibold) var(--text)/1 var(--font);padding:var(--space-3);border-radius:var(--r-md);pointer-events:none;transform-origin:top right;transform:scale(clamp(.35,var(--iz),2))}
 #ctx [data-c=enter]{background:var(--primary);color:var(--on-primary);height:var(--h-lg);padding:0 var(--space-5);max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#network input{display:block;width:100%;margin:var(--space-3) 0 var(--space-5);background:var(--well);border:none;border-radius:var(--r-md);padding:var(--space-5);color:inherit;font-size:16px}
+#network button{padding:var(--space-5);background:var(--well);margin:var(--space-1)}
+#network #netPair{background:var(--primary);color:var(--on-primary)}
+#netHost,#netStatus{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -206,6 +210,7 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
     <button class="mb" id="shortcuts">Keyboard shortcuts</button>
   </div>
   <div id="mobileView"><span style="flex:1;padding-left:var(--space-4)">Zoom</span><button class="ib" data-view="zoutb" aria-label="Zoom out">−</button><button class="ib" data-view="zinb" aria-label="Zoom in">+</button></div>
+  <button class="mb" id="netOpen">Connect N3twork</button>
   <div id="boardList"></div>
 </div>
 <div class="pnl" id="help"><dl>
@@ -214,12 +219,25 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 <dt>Ctrl Z / Y</dt><dd>Undo / redo</dd><dt>Ctrl D</dt><dd>Duplicate</dd><dt>Ctrl C / V</dt><dd>Copy / paste, also pictures</dd><dt>Delete</dt><dd>Remove selection</dd><dt>Shift 1</dt><dd>Fit everything</dd>
 </dl></div>
 <button id="returnBoard" hidden></button>
+<dialog id="network" aria-labelledby="netTitle">
+<h2 id="netTitle">N3twork</h2>
+<p id="netHost"></p><p id="netStatus" role="status"></p>
+<div id="netSetup">
+<p>Pair with your own laptop to sync all boards in this browser. Use a fresh invitation for each device.</p>
+<label>Device name<input id="netName" maxlength="60" placeholder="My iPhone"></label>
+<label>Invitation<input id="netCode" type="password" autocomplete="off" spellcheck="false"></label>
+<button id="netPair">Pair and sync</button>
+</div>
+<button id="netNow" hidden>Sync now</button><button id="netStop" hidden>Disconnect</button>
+<form method="dialog"><button>Close</button></form>
+</dialog>
 <dialog id="portals" aria-labelledby="portalTitle"><h2 id="portalTitle">Portals</h2>
 <div id="destinations"></div><form method="dialog"><button class="mb">Cancel</button></form></dialog>
 <div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgt"></p><div class="row"><button id="dlgno" type="button">Cancel</button><button id="dlgok" type="button" class="danger">Delete</button></div></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="file" accept="image/*" multiple><input type="file" id="impf" accept=".json,application/json" multiple hidden>
 
+<script src="n3twork.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -248,7 +266,8 @@ let undo=[],redo=[];
 const Store={mode:null,db:null,assets:null,dir:null,unsubB:null,unsubO:null,q:{},busy:{},urls:{}};
 const LS='tabl3:v1';
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS))||{boards:{},objs:{}}}catch(e){return {boards:{},objs:{}}}}
-function lsSet(d){try{localStorage.setItem(LS,JSON.stringify(d))}catch(e){toast('This browser could not save. Storage may be full: open a folder instead.')}}
+let storageFull=false;
+function lsSet(d){try{localStorage.setItem(LS,JSON.stringify(d));storageFull=false;return true}catch(e){storageFull=true;toast('This browser could not save. Storage may be full: open a folder instead.')}}
 function prefs(p){try{const k='tabl3:prefs',o=JSON.parse(localStorage.getItem(k)||'{}');if(p){Object.assign(o,p);localStorage.setItem(k,JSON.stringify(o))}return o}catch(e){return {}}}
 function status(t){$('status').textContent=t}
 let pending=0;
@@ -283,10 +302,11 @@ async function useBrowser(){
     const r=await fetch('boards/index.json',{cache:'no-cache'});
     if(r.ok){const list=await r.json();const seen=prefs().seen||[];
       for(const f of list){const id=safeId(f);if(seen.includes(id)||d.boards[id])continue;
-        try{const b=await (await fetch('boards/'+f,{cache:'no-cache'})).json();d.boards[id]={name:b.name,created:b.created,updated:b.updated};d.objs[id]=fromFile(b);seen.push(id)}catch(e){}}
+        try{const b=await (await fetch('boards/'+f,{cache:'no-cache'})).json();d.boards[id]={name:b.name,created:b.created,updated:b.updated};d.objs[id]=fromFile(b);seen.push(id);
+          if(net&&crypto.subtle)(d.seeds??={})[id]=await net.fingerprint(b)}catch(e){}}
       prefs({seen});lsSet(d)}
   }catch(e){}
-  boards=d.boards;afterBoards();
+  boards=d.boards;afterBoards();net?.sync();
 }
 async function pickFolder(){
   if(!window.showDirectoryPicker){toast('Folders work in Chrome or Edge on a computer. Use Download and Import here instead.');return}
@@ -419,11 +439,11 @@ async function newBoard(){
   setTimeout(()=>{if(compact.matches)menu.style.display='flex';$('bname').focus();$('bname').select()},50);
 }
 async function deleteBoard(id){
-  if(!await ask('Delete “'+(boards[id]?.name||'Untitled')+'” and everything on it? This can’t be undone.'))return;
+  if(!await ask(Store.mode==='browser'&&net?.paired()?'Remove from this browser? The laptop keeps its copy.':'Delete “'+(boards[id]?.name||'Untitled')+'” and everything on it? This can’t be undone.'))return;
   try{
     if(Store.mode==='db'){const s=await Store.db.collection('boards/'+id+'/objs').get();for(const d of s.docs)await Store.db.doc('boards/'+id+'/objs/'+d.id).delete();await Store.db.doc('boards/'+id).delete()}
     else if(Store.mode==='folder')await Store.dir.removeEntry(fileName(id));
-    else{const d=lsGet();delete d.boards[id];delete d.objs[id];lsSet(d)}
+    else{const d=lsGet();delete d.boards[id];delete d.objs[id];if(d.network?.[id])d.network[id].hidden=true;lsSet(d)}
   }catch(e){toast('Couldn’t delete the board ('+(e?.code||e?.message||'error')+')');return}
   delete boards[id];
   if(folderWrites.has(id)){clearTimeout(folderWrites.get(id));folderWrites.delete(id);setPending(-1)}
@@ -930,7 +950,7 @@ addEventListener('resize',placeCtx);
 let clipboard=null;
 const typing=()=>editing||/INPUT|TEXTAREA/.test(document.activeElement?.tagName);
 addEventListener('keydown',e=>{
-  if($('portals').open||e.key===' '&&e.target.closest('button,a'))return;
+  if($('network').open||$('portals').open||e.key===' '&&e.target.closest('button,a'))return;
   if(e.key===' '&&!typing()){if(!space){space=true;setTool(tool)}e.preventDefault();return}
   if(typing()||!bid)return;
   const m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
@@ -1021,6 +1041,24 @@ let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.style.dis
 /* ---------- export for Markdown copy ---------- */
 addEventListener('claude:export',e=>e.detail.setRows('#items',Object.values(objs).filter(o=>o.text).map(o=>({Kind:o.type,Text:o.text}))));
 
+const net=window.createN3twork?.({
+  load:lsGet,hideMenu,
+  ready:()=>Store.mode==='browser'&&!storageFull&&!drag&&!editing&&document.activeElement!==$('bname')&&
+    !$('portals').open&&$('dlg').style.display!=='grid',
+  save(d,id,copy){
+    if(!lsSet(d))throw Error('Storage full · export your work');
+    if(!id)return;
+    boards=d.boards;
+    if(id===bid){
+      objs=structuredClone(d.objs[id]);saved={};
+      for(const k in objs)saved[k]=JSON.stringify(objs[k]);
+      undo=[];redo=[];cleanSel();ctxKey='';$('bname').value=boards[id].name;
+      render();
+    }else if(!bid)openBoard(id);
+    renderMenu();
+    if(copy)toast('Both versions saved. Find the conflict copy in Boards.');
+  }
+});
 /* ---------- boot ---------- */
 setTool('select');applyView();
 window.claude?.hot?.ready?.(()=>{});
