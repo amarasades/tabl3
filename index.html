@@ -82,6 +82,8 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 
 #status{font-size:var(--text-dense);color:var(--ink-2);padding:0 8px;white-space:nowrap}
 #zoomv{font-size:var(--text-dense);width:52px;text-align:center;height:var(--h-lg)}
+#shapeGroup,#shapeOptions:not([hidden]){display:flex;flex:none;gap:var(--space-1);border-radius:var(--r-pill)}
+#shapeGroup:has([aria-expanded=true]){background:var(--well)}
 #tools{left:50%;bottom:16px;transform:translateX(-50%);flex-wrap:nowrap}
 .sep{width:1px;height:24px;background:var(--hair);margin:0 4px;flex:none}
 #ctx{display:none;transform:translate(-50%,-100%);padding:4px 6px;gap:4px;z-index:5}
@@ -171,8 +173,15 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
   <span class="sep"></span>
   <button class="ib" data-t="sticky" title="Sticky note (N)" aria-label="Sticky note"><svg viewBox="0 0 24 24"><path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/></svg></button>
   <button class="ib" data-t="text" title="Text (T)" aria-label="Text"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
-  <button class="ib" data-t="rect" title="Rectangle (R)" aria-label="Rectangle"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/></svg></button>
-  <button class="ib" data-t="ellipse" title="Circle (O)" aria-label="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></button>
+  <div id="shapeGroup">
+    <button class="ib" id="shapes" title="Shapes" aria-label="Shapes" aria-expanded="false" aria-controls="shapeOptions">
+      <svg viewBox="0 0 24 24"><path d="M8 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/><circle cx="15" cy="15" r="6"/></svg>
+    </button>
+    <div id="shapeOptions" role="group" aria-label="Shapes" hidden>
+      <button class="ib" data-t="rect" title="Rectangle (R)" aria-label="Rectangle"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/></svg></button>
+      <button class="ib" data-t="ellipse" title="Circle (O)" aria-label="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></button>
+    </div>
+  </div>
   <button class="ib" data-t="link" title="Arrow between items (A)" aria-label="Arrow"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg></button>
   <button class="ib" data-t="pen" title="Pen (P)" aria-label="Pen"><svg viewBox="0 0 24 24"><path d="M4 20c3-1 4-6 7-6s2 4 5 4 3-3 4-5"/><path d="m15 4 5 5"/></svg></button>
   <button class="ib" data-t="frame" title="Frame (F)" aria-label="Frame"><svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M3 7h18M3 17h18"/></svg></button>
@@ -675,7 +684,7 @@ async function addImages(files,at){
   }
   setPending(0);
 }
-$('imgb').onclick=()=>$('file').click();
+$('imgb').onclick=()=>{showShapes(false);$('file').click()};
 $('file').onchange=e=>{addImages(e.target.files);e.target.value=''};
 stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();addImages(e.dataTransfer.files,toW(e.clientX,e.clientY))});
@@ -688,7 +697,20 @@ if(navigator.maxTouchPoints){
   }
 }
 let drag=null,space=false;const ptrs=new Map();let pinch=null;
+const shapes=$('shapes'),shapeOptions=$('shapeOptions');
+function showShapes(open){
+  if(!open&&shapeOptions.contains(document.activeElement))shapes.focus({preventScroll:true});
+  shapeOptions.hidden=!open;
+  shapes.setAttribute('aria-expanded',open);
+  if(open)$('shapeGroup').scrollIntoView({block:'nearest',inline:'nearest'});
+}
+shapes.onclick=()=>showShapes(shapeOptions.hidden);
+document.addEventListener('pointerdown',e=>{
+  if(!shapeOptions.hidden&&!$('tools').contains(e.target))showShapes(false);
+});
 function setTool(t){
+  showShapes(false);
+  shapes.setAttribute('aria-pressed',t==='rect'||t==='ellipse');
   tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   stage.classList.toggle('pan',t==='hand'||space);stage.classList.toggle('draw',['sticky','text','rect','ellipse','pen','frame','link','doc','swatch'].includes(t));
 }
@@ -837,6 +859,7 @@ addEventListener('keydown',e=>{
   if(m&&k==='x'){if(sel.size){clipboard=clip([...sel]);try{navigator.clipboard.writeText('tabl3:'+JSON.stringify(clipboard)).catch(()=>{})}catch(_){}del()}return}
   if(m)return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del();return}
+  if(e.key==='Escape'&&!shapeOptions.hidden){showShapes(false);return}
   if(e.key==='Escape'){sel.clear();setTool('select');render();return}
   if(e.key==='Enter'&&sel.size===1){e.preventDefault();startEdit([...sel][0]);return}
   if(e.key.startsWith('Arrow')&&sel.size){e.preventDefault();const s=e.shiftKey?20:2;snap();for(const id of sel){const o=objs[id];if(!o||o.type==='link')continue;if(e.key==='ArrowLeft')o.x-=s;if(e.key==='ArrowRight')o.x+=s;if(e.key==='ArrowUp')o.y-=s;if(e.key==='ArrowDown')o.y+=s}commit();return}
