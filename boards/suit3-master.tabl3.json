@@ -1,0 +1,231 @@
+{
+ "format": "tabl3",
+ "version": 1,
+ "name": "Suit3 master board",
+ "created": 1797776026049,
+ "updated": 1797776026049,
+ "items": [
+  {
+   "id": "f-apps",
+   "type": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1500,
+   "h": 580,
+   "color": "#ffffff",
+   "text": "Suit3 apps",
+   "z": 1
+  },
+  {
+   "id": "f-look",
+   "type": "frame",
+   "x": 0,
+   "y": 680,
+   "w": 1500,
+   "h": 520,
+   "color": "#ffffff",
+   "text": "Look and feel",
+   "z": 2
+  },
+  {
+   "id": "d-sc3ne",
+   "type": "doc",
+   "x": 40,
+   "y": 60,
+   "w": 260,
+   "h": 280,
+   "color": "#ffe066",
+   "text": "# SC3NE\nThe scene editor at the centre of the suite.\n- Right panel: properties of what is selected (nodes live there too)\n- Left panel: library\n- Plain words, no 3D jargon\n- Node graphs: World, Material, Geometry",
+   "z": 3
+  },
+  {
+   "id": "d-r3nder",
+   "type": "doc",
+   "x": 330,
+   "y": 60,
+   "w": 260,
+   "h": 280,
+   "color": "#8ecbff",
+   "text": "# R3nder engines\n- **Ren**: our own live viewport engine, 60 fps bar, 120 fps goal\n- **Flash**: three.js WebGPU view\n- **LUX** and Cycles: stills\n- EEVEE: shipped Blender, kept separate",
+   "z": 4
+  },
+  {
+   "id": "d-cad3t",
+   "type": "doc",
+   "x": 620,
+   "y": 60,
+   "w": 260,
+   "h": 280,
+   "color": "#c3a6ff",
+   "text": "# CAD3T\nNURBS kernel that SC3NE uses for exact surfaces.",
+   "z": 5
+  },
+  {
+   "id": "d-mesher",
+   "type": "doc",
+   "x": 910,
+   "y": 60,
+   "w": 260,
+   "h": 280,
+   "color": "#8fe3b5",
+   "text": "# r3mesher\nMeshing kernel. Adaptive cutting for displacement waits on it.",
+   "z": 6
+  },
+  {
+   "id": "d-tabl3",
+   "type": "doc",
+   "x": 1200,
+   "y": 60,
+   "w": 260,
+   "h": 280,
+   "color": "#ffb36b",
+   "text": "# Tabl3\nThis app. Master design boards for the whole suite, made by Amara and Claude together.",
+   "z": 7
+  },
+  {
+   "id": "l-sc3ne-r3nder",
+   "type": "link",
+   "from": "d-sc3ne",
+   "to": "d-r3nder",
+   "color": "ink",
+   "z": 8
+  },
+  {
+   "id": "s-0",
+   "type": "sticky",
+   "x": 40,
+   "y": 370,
+   "w": 200,
+   "h": 170,
+   "color": "#ffe066",
+   "text": "Which node classes? World, Material, Geometry: how do they connect?",
+   "fs": 16,
+   "z": 11
+  },
+  {
+   "id": "s-1",
+   "type": "sticky",
+   "x": 270,
+   "y": 370,
+   "w": 200,
+   "h": 170,
+   "color": "#ff9ec7",
+   "text": "One shared material library across all apps",
+   "fs": 16,
+   "z": 12
+  },
+  {
+   "id": "s-2",
+   "type": "sticky",
+   "x": 500,
+   "y": 370,
+   "w": 200,
+   "h": 170,
+   "color": "#8ecbff",
+   "text": "Keyboard shortcuts the same in every app",
+   "fs": 16,
+   "z": 13
+  },
+  {
+   "id": "s-3",
+   "type": "sticky",
+   "x": 730,
+   "y": 370,
+   "w": 200,
+   "h": 170,
+   "color": "#8fe3b5",
+   "text": "Dev setting: load Flash first or Ren first",
+   "fs": 16,
+   "z": 14
+  },
+  {
+   "id": "t-q",
+   "type": "text",
+   "x": 980,
+   "y": 370,
+   "w": 480,
+   "h": 40,
+   "color": "ink",
+   "fs": 22,
+   "text": "Open questions go on stickies.\nDecisions go in doc cards.",
+   "z": 15
+  },
+  {
+   "id": "c-0",
+   "type": "swatch",
+   "x": 40,
+   "y": 740,
+   "w": 160,
+   "h": 190,
+   "color": "#1240e0",
+   "text": "Suite blue",
+   "z": 16
+  },
+  {
+   "id": "c-1",
+   "type": "swatch",
+   "x": 220,
+   "y": 740,
+   "w": 160,
+   "h": 190,
+   "color": "#14161c",
+   "text": "Ink",
+   "z": 17
+  },
+  {
+   "id": "c-2",
+   "type": "swatch",
+   "x": 400,
+   "y": 740,
+   "w": 160,
+   "h": 190,
+   "color": "#ffffff",
+   "text": "Paper",
+   "z": 18
+  },
+  {
+   "id": "c-3",
+   "type": "swatch",
+   "x": 580,
+   "y": 740,
+   "w": 160,
+   "h": 190,
+   "color": "#ffd84a",
+   "text": "Highlight",
+   "z": 19
+  },
+  {
+   "id": "c-4",
+   "type": "swatch",
+   "x": 760,
+   "y": 740,
+   "w": 160,
+   "h": 190,
+   "color": "#d6263b",
+   "text": "Warning",
+   "z": 20
+  },
+  {
+   "id": "d-ux",
+   "type": "doc",
+   "x": 960,
+   "y": 740,
+   "w": 500,
+   "h": 420,
+   "color": "#ffffff",
+   "text": "# UX rules\n- Blender if Apple made it\n- Plain words, never 3D jargon like \"Make single user\"\n- Shared things ask once, and the first choice sticks\n- Always a Save as button\n- Never cut a feature for speed unless something better replaces it\n---\n- [ ] Pick the suite font\n- [ ] Pick the icon style",
+   "z": 21
+  },
+  {
+   "id": "d-type",
+   "type": "doc",
+   "x": 40,
+   "y": 960,
+   "w": 880,
+   "h": 200,
+   "color": "#ffffff",
+   "text": "## Type\nStarting sketch: Space Grotesk for titles, Inter for everything else. Change freely.",
+   "z": 22
+  }
+ ]
+}
