@@ -1,0 +1,101 @@
+{
+ "format": "tabl3",
+ "version": 1,
+ "name": "N3twork · Tabl3 architecture",
+ "created": 1797776026049,
+ "updated": 1797776026049,
+ "items": [
+  {
+   "id": "n0",
+   "type": "text",
+   "x": 0,
+   "y": 0,
+   "w": 660,
+   "h": 55,
+   "z": 0,
+   "text": "N3twork   /   Tabl3",
+   "color": "ink",
+   "fs": 38,
+   "locked": true
+  },
+  {
+   "id": "n1",
+   "type": "text",
+   "x": 0,
+   "y": 68,
+   "w": 660,
+   "h": 60,
+   "z": 1,
+   "text": "One workspace on the Surface. Two ways in, from your phone and laptop.",
+   "color": "ink",
+   "fs": 19
+  },
+  {
+   "id": "n2",
+   "type": "doc",
+   "x": 0,
+   "y": 148,
+   "w": 320,
+   "h": 226,
+   "z": 2,
+   "text": "## 01   First build\n**Surface Pro**\nA local board library with revision history. Import Tabl3 files, inspect Portals and download any saved revision.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "n3",
+   "type": "doc",
+   "x": 344,
+   "y": 148,
+   "w": 320,
+   "h": 226,
+   "z": 3,
+   "text": "## 02   Data flow\n**Tabl3 → N3twork → SQLite**\nEach board keeps its ID. Clients send the version they edited. A stale save stops before it can overwrite newer work.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "n4",
+   "type": "doc",
+   "x": 0,
+   "y": 394,
+   "w": 320,
+   "h": 226,
+   "z": 4,
+   "text": "## 03   Next · pairing\n**Phone + laptop**\nPair over a private encrypted connection. Approve each device on the Surface and revoke access individually.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "n5",
+   "type": "doc",
+   "x": 344,
+   "y": 394,
+   "w": 320,
+   "h": 226,
+   "z": 5,
+   "text": "## 04   Next · live edits\n**Two devices, one board**\nKeep unsent changes on each device. Refresh clean boards automatically. Save conflicting edits as a separate copy.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "n6",
+   "type": "doc",
+   "x": 0,
+   "y": 640,
+   "w": 320,
+   "h": 226,
+   "z": 6,
+   "text": "## 05   Acceptance checks\n- [ ] Restart without losing boards\n- [ ] Reject a stale save\n- [ ] Flag missing Portals\n- [ ] Test sleep and reconnect\n- [ ] Restore a backup",
+   "color": "#ffffff"
+  },
+  {
+   "id": "n7",
+   "type": "doc",
+   "x": 344,
+   "y": 640,
+   "w": 320,
+   "h": 226,
+   "z": 7,
+   "text": "## 06   Design master\nSelect this card and tap Enter to return to the Suit3 design review.\n\n**Scope**  Tabl3 only. Other apps stay independent.",
+   "color": "#ffffff",
+   "portal": "design-master"
+  }
+ ]
+}
