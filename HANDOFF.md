@@ -1,0 +1,45 @@
+# Tabl3 handoff
+
+Written by Claude on 2026-12-20 for whoever picks up Tabl3 next (ChatGPT or another AI).
+
+## What Tabl3 is
+A board app for Amara: Miro-style canvas plus features from other kinds of products (Figma, FigJam,
+Milanote, Notion, Excalidraw, Whimsical). Its job is **master design boards for her whole app suite
+("Suit3": SC3NE, the R3nder engines, CAD3T, r3mesher, Tabl3 itself)**, made by Amara and AIs together.
+She wants it as a website (GitHub Pages) and an app.
+
+## Where things are
+- Repo: https://github.com/amarasades/tabl3 (public). Push to `main` and the site updates itself.
+- Website: https://amarasades.github.io/tabl3/
+- `index.html` is the whole app: plain HTML, CSS and one script, no build step, no framework. Keep it that way unless there is a real reason.
+- `sw.js` + `manifest.webmanifest` + `icon-*.png`: installable app (PWA) with offline start. Bump `CACHE` in `sw.js` when you change the shell files.
+- `boards/*.tabl3.json`: boards as plain JSON. `boards/index.json` lists the ones the website shows.
+- `docs/BOARD_FORMAT.md`: the board file format. Read this before touching boards or item types.
+- `ROADMAP.md`: what's done and the feature ideas, grouped by the product they come from.
+- `CLAUDE.md`: short rules for AI agents working here.
+- A second copy of the app also runs as a claude.ai artifact (saves to that artifact's own database). Ignore it unless Amara asks; GitHub is the main home.
+
+## How the code is laid out (index.html script)
+Read top to bottom; sections are marked with `/* ---------- name ---------- */` comments.
+- **storage**: three modes picked at start. `folder` (Chrome/Edge File System Access: a folder of `.tabl3.json` files, checked every 2 s for outside edits so an AI can change a file and the open board reloads), `browser` (localStorage; on the website it copies in `boards/index.json` boards the first time), `db` (claude.ai only). `persist()` diffs `objs` against `saved` and writes only what changed.
+- **history**: undo/redo keep whole-board JSON snapshots. Call `snap()` before a change and `commit()` after it.
+- **geometry / render**: items are DOM elements in a CSS-transformed `#world`; arrows (`link`) are one SVG redrawn each render. `render()` is keyed by id, so it is cheap to call.
+- **context bar**: the floating bar over a selection (colours, text size, order, duplicate, delete).
+- **create / edit**: `make(type,…)` gives default sizes and colours; `startEdit`/`stopEdit` handle text editing (contentEditable). Doc cards use a tiny safe Markdown renderer (`md()`, escapes first).
+- **pictures**: shrunk on a canvas, then stored as a file in `assets/` (folder mode), a data URL (browser mode) or an upload (claude.ai).
+- **pointer**: one pointer handler with modes `pan`, `move`, `resize`, `pen`, `link`, `create`, `marq`, plus two-finger pinch.
+- **keyboard & clipboard**, **boards menu**, **dialogs**, **boot**.
+
+Item types: `sticky`, `text`, `rect`, `ellipse`, `frame`, `doc`, `swatch`, `image`, `pen`, `link`. To add a type: add it to `make()` defaults, `build()`/`update()` in render, the toolbar (`data-t`), the shortcut map, the create-tool lists, CSS, and `docs/BOARD_FORMAT.md`.
+
+## Amara's rules that apply here
+- Plain words in the interface, no jargon. "Blender if Apple made it."
+- Never remove a feature for speed unless something clearly better replaces it.
+- When work is finished, push it to `main` and update the docs and roadmap without waiting to be asked.
+- Naming: a `3` replaces the first E (Tabl3, Suit3, SC3NE).
+
+## State at handoff
+- Works and tested in headless Chrome (desktop and 400 px phone width, light and dark): create, edit, move, resize, arrows, undo, boards, folder/browser saving logic, no script errors.
+- Not yet tested by hand on a real phone or with a real folder in Chrome on Windows. Do that first.
+- Known gaps: no snapping or alignment guides, no multi-select resize, arrows are straight only, no comments, no real-time collaboration on the website (the claude.ai copy has shared storage), no export to PNG/SVG.
+- Suggested next steps are in `ROADMAP.md` ("Next"). Ask Amara which ones first; she cares most about features that help design the suite (artboards, design-system cards, links between boards, screenshots from SC3NE/R3nder).
