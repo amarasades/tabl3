@@ -52,3 +52,12 @@ the first time it sees them. Add a new board's file name there when it should ap
 - Keep ids stable when editing an item, so arrows (`link`) keep pointing at it.
 - Put related things inside a `frame` and lay items on a loose grid (multiples of 10 look tidy).
 - Default sizes: sticky 200×200, doc 340×260, swatch 160×190, frame 640×420.
+
+## Portals and position locks
+
+Any item except a connector can have two optional properties.
+
+- `"portal": "design-colour"` points to a board ID in the current storage location. In folder mode this is the filename without `.tabl3.json`. A portal stores a reference, so changes to the destination appear on the next visit. Export both boards and preserve their filenames. Renaming a board in the app keeps its ID.
+- `"locked": true` pins the position and size. Dragging, arrow keys and moving a surrounding frame leave it in place. Its content can still be edited, copied or deleted.
+
+Select an item and choose the double oval **Portal to…**. Pick a board, then use **Enter** on the selection bar to visit it. The back button returns through the current trail. Opening a board from the menu starts a new trail. Use **Portal to…** to replace or remove a destination, including one that has been deleted. The padlock toggles the position lock.

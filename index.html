@@ -144,6 +144,15 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 }
 
 @media(prefers-reduced-motion:no-preference){#world.anim{transition:transform var(--t) var(--ease)}}
+
+#portals{background:var(--bg);color:var(--ink);border:0;border-radius:var(--r-panel);padding:var(--space-6);width:min(360px,92vw);box-shadow:var(--lift)}
+#portals::backdrop{background:var(--ink-3)}
+#portals h2{margin:0;padding:var(--space-4);font-size:var(--text-xl)}
+#portals button{overflow-wrap:anywhere}
+#portals [data-remove]{color:var(--bad)}
+#returnBoard{position:fixed;left:var(--space-5);top:72px;background:var(--surface);box-shadow:var(--lift);height:var(--h-bar);padding:0 var(--space-6);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it[data-mark]::after{content:attr(data-mark);position:absolute;right:0;top:0;background:var(--primary);color:var(--on-primary);font:var(--weight-semibold) var(--text)/1 var(--font);padding:var(--space-3);border-radius:var(--r-md);pointer-events:none;transform-origin:top right;transform:scale(clamp(.35,var(--iz),2))}
+#ctx [data-c=enter]{background:var(--primary);color:var(--on-primary);height:var(--h-lg);padding:0 var(--space-5);max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 </style>
 </head>
 <body>
@@ -204,6 +213,9 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 <dt>Space</dt><dd>Hold and drag to pan</dd><dt>Wheel</dt><dd>Scroll; Ctrl + wheel or pinch to zoom</dd><dt>Double-click</dt><dd>Add a note, or edit text</dd>
 <dt>Ctrl Z / Y</dt><dd>Undo / redo</dd><dt>Ctrl D</dt><dd>Duplicate</dd><dt>Ctrl C / V</dt><dd>Copy / paste, also pictures</dd><dt>Delete</dt><dd>Remove selection</dd><dt>Shift 1</dt><dd>Fit everything</dd>
 </dl></div>
+<button id="returnBoard" hidden></button>
+<dialog id="portals" aria-labelledby="portalTitle"><h2 id="portalTitle">Portals</h2>
+<div id="destinations"></div><form method="dialog"><button class="mb">Cancel</button></form></dialog>
 <div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgt"></p><div class="row"><button id="dlgno" type="button">Cancel</button><button id="dlgok" type="button" class="danger">Delete</button></div></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="file" accept="image/*" multiple><input type="file" id="impf" accept=".json,application/json" multiple hidden>
@@ -306,11 +318,20 @@ function watchFolder(){clearInterval(watchT);watchT=setInterval(async()=>{
 async function readFolderBoard(id){
   try{const f=await (await Store.dir.getFileHandle(fileName(id))).getFile();lastMod[id]=f.lastModified;return fromFile(JSON.parse(await f.text()))}catch(e){return {}}
 }
-let fileT=0;
-function writeFolderSoon(){clearTimeout(fileT);const id=bid;if(!fileT)setPending(1);fileT=setTimeout(async()=>{fileT=0;
-  try{const fh=await Store.dir.getFileHandle(fileName(id),{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(toFile(id),null,1));await w.close();lastMod[id]=(await fh.getFile()).lastModified}
-  catch(e){toast('Couldn’t save the file: '+(e?.message||e))}
-  setPending(-1)},500)}
+const folderWrites=new Map();
+function writeFolderSoon(){
+  const id=bid,dir=Store.dir,data=JSON.stringify(toFile(id),null,1);
+  if(folderWrites.has(id))clearTimeout(folderWrites.get(id));else setPending(1);
+  folderWrites.set(id,setTimeout(async()=>{
+    folderWrites.delete(id);
+    try{
+      const fh=await dir.getFileHandle(fileName(id),{create:true});
+      const w=await fh.createWritable();await w.write(data);await w.close();
+      lastMod[id]=(await fh.getFile()).lastModified;
+    }catch(e){toast('Couldn’t save the file: '+(e?.message||e))}
+    setPending(-1);
+  },500));
+}
 
 function subBoards(){
   let t=setTimeout(()=>status('Can’t reach storage yet…'),10000);
@@ -329,7 +350,12 @@ function afterBoards(final=true){
   const want=location.hash.slice(1),last=prefs().board;
   openBoard(boards[want]?want:boards[last]?last:ids.sort((a,b)=>(boards[b].updated||0)-(boards[a].updated||0))[0]);
 }
-async function openBoard(id){
+async function openBoard(id,viaPortal=false){
+  clearTimeout(saveViewT);
+  if(!viaPortal)trail.length=0;
+  ctxKey='';
+  $('returnBoard').hidden=!trail.length;
+  $('returnBoard').textContent='← '+(boards[trail.at(-1)]?.name||'Back');
   if(Store.unsubO){Store.unsubO();Store.unsubO=null}
   bid=id;objs={};saved={};sel.clear();undo=[];redo=[];editing=null;
   $('empty').style.display='none';
@@ -400,6 +426,11 @@ async function deleteBoard(id){
     else{const d=lsGet();delete d.boards[id];delete d.objs[id];lsSet(d)}
   }catch(e){toast('Couldn’t delete the board ('+(e?.code||e?.message||'error')+')');return}
   delete boards[id];
+  if(folderWrites.has(id)){clearTimeout(folderWrites.get(id));folderWrites.delete(id);setPending(-1)}
+  for(let i=trail.length-1;i>=0;i--)if(trail[i]===id)trail.splice(i,1);
+  $('returnBoard').hidden=!trail.length;
+  $('returnBoard').textContent='← '+(boards[trail.at(-1)]?.name||'Back');
+  ctxKey='';drawSel();
   if(id===bid){bid=null;if(Store.unsubO){Store.unsubO();Store.unsubO=null}}
   afterBoards();
 }
@@ -503,6 +534,8 @@ function build(el,o){
 }
 function update(el,o){
   const s=el.style;
+  const mark=(o.portal?'◎':'')+(o.locked?'🔒':'');
+  if(mark)el.dataset.mark=mark;else delete el.dataset.mark;
   s.transform=`translate(${o.x}px,${o.y}px)`;s.width=o.w+'px';
   s.height=o.type==='text'?'auto':o.h+'px';
   el.classList.toggle('hl',sel.has(o.id)&&sel.size>1);
@@ -550,12 +583,47 @@ function drawSel(){
   const ids=[...sel].filter(k=>objs[k]&&objs[k].type!=='link');
   const b=bounds(ids);
   if(!b||editing&&ids.length===1&&false){selEl.style.display='none'}
-  else{selEl.style.display='block';Object.assign(selEl.style,{transform:`translate(${b.x}px,${b.y}px)`,width:b.w+'px',height:b.h+'px'});selEl.querySelector('.h').style.display=ids.length===1&&objs[ids[0]].type!=='link'?'block':'none'}
+  else{selEl.style.display='block';Object.assign(selEl.style,{transform:`translate(${b.x}px,${b.y}px)`,width:b.w+'px',height:b.h+'px'});selEl.querySelector('.h').style.display=ids.length===1&&!objs[ids[0]].locked&&objs[ids[0]].type!=='link'?'block':'none'}
   buildCtx();
 }
 
 /* ---------- context bar ---------- */
+const trail=[];
+async function travel(id,back=false){
+  if(!id||!Object.hasOwn(boards,id)||id===bid){toast('Board unavailable. Choose another portal.');return}
+  stopEdit();
+  clearTimeout(saveViewT);prefs({['v:'+bid]:view});
+  if(back)trail.pop();else trail.push(bid);
+  await openBoard(id,true);
+}
+$('returnBoard').onclick=()=>travel(trail.at(-1),true);
+function choosePortal(item){
+  const list=$('destinations'),dialog=$('portals');
+  list.replaceChildren();
+  function option(label,id){
+    const button=document.createElement('button');
+    button.className='mb';button.textContent=label;
+    if(!id)button.dataset.remove='';
+    button.onclick=()=>{
+      dialog.close();
+      if(objs[item.id]!==item)return;
+      snap();
+      if(id)item.portal=id;else delete item.portal;
+      commit();
+    };
+    list.append(button);
+  }
+  for(const [id,b] of Object.entries(boards)){
+    if(id!==bid)option((item.portal===id?'✓ ':'')+(b.name||'Untitled'),id);
+  }
+  if(!list.children.length)list.textContent='Create another board in the Boards menu first.';
+  if(item.portal)option('Remove portal');
+  dialog.showModal();
+}
 const IC={
+  portal:'<ellipse cx="12" cy="12" rx="8" ry="10"/><ellipse cx="12" cy="12" rx="4" ry="7"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/>',
   del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',big:'<path d="M4 18 9 6l5 12M6 14h6M17 8v8M14 11l3-3 3 3"/>',small:'<path d="M4 18 9 6l5 12M6 14h6M17 8v8M14 13l3 3 3-3"/>'
 };
@@ -565,17 +633,23 @@ function buildCtx(){
   const ids=[...sel].filter(k=>objs[k]);
   if(!ids.length||drag){ctx.style.display='none';ctxKey='';return}
   const types=new Set(ids.map(k=>objs[k].type));
-  const key=ids.join()+'|'+ids.map(k=>objs[k].color+(objs[k].fs||'')).join();
+  const item=objs[ids[0]],locked=ids.every(k=>objs[k].locked);
+  const key=JSON.stringify([item.portal,locked,boards[item.portal]?.name])+ids.join()+'|'+ids.map(k=>objs[k].color+(objs[k].fs||'')).join();
   if(key!==ctxKey){
     ctxKey=key;
     const pal=types.has('sticky')||types.has('frame')||types.has('doc')?NOTE_COLORS:COLORS;
     const cur=objs[ids[0]].color;
     let h='';
+    if(ids.length===1&&item.type!=='link'){
+      if(item.portal&&Object.hasOwn(boards,item.portal))h+='<button data-c="enter">Enter · '+esc(boards[item.portal].name||'Untitled')+'</button>';
+      h+=ib('portal','Portal to…','portal');
+    }
+    if(!types.has('link'))h+=locked?ib('lock','Unlock position','unlock'):ib('lock','Lock position','lock');
     if(types.size===1&&types.has('swatch'))h+=`<label class="ib" title="Pick colour" style="position:relative"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1-.8-1.3-.8-2.2 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><input type="color" id="swpick" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#1240e0'}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="sep"></span>`;
     else if(!types.has('image'))h+=pal.map(c=>`<button class="sw" data-col="${c}" aria-pressed="${c===cur}" title="Colour" aria-label="Colour ${c==='ink'?'ink':c}" style="background:${col(c)}"></button>`).join('')+'<span class="sep"></span>';
     if(types.has('text')||types.has('sticky'))h+=ib('big','Bigger text','big')+ib('small','Smaller text','small');
     h+=ib('up','Bring to front','up')+ib('down','Send to back','down')+ib('dup','Duplicate (Ctrl+D)','dup')+ib('del','Delete','del');
-    ctx.innerHTML=h;
+    ctx.innerHTML=h;ctx.scrollLeft=0;
   }
   ctx.style.display='flex';placeCtx();
 }
@@ -595,6 +669,13 @@ ctx.addEventListener('click',e=>{
   const ids=[...sel].filter(k=>objs[k]);if(!ids.length)return;
   if(b.dataset.col){snap();ids.forEach(k=>objs[k].color=b.dataset.col);commit();return}
   const c=b.dataset.c;
+  if(c==='portal')return choosePortal(objs[ids[0]]);
+  if(c==='enter')return travel(objs[ids[0]].portal);
+  if(c==='lock'){
+    const lock=!ids.every(k=>objs[k].locked);
+    snap();for(const k of ids)objs[k].locked=lock;
+    commit();return;
+  }
   if(c==='del')return del();
   if(c==='dup')return dup();
   snap();
@@ -742,10 +823,10 @@ stage.addEventListener('pointerdown',e=>{
     let target=id;
     if(e.shiftKey){sel.has(target)?sel.delete(target):sel.add(target);drawSel();if(!sel.has(target))return}
     else if(!sel.has(target))sel=new Set([target]);
-    if(objs[target].type==='link'){drawLinks();drawSel();return}
-    const ids=new Set([...sel].filter(k=>objs[k]&&objs[k].type!=='link'));
+    if(objs[target].locked||objs[target].type==='link'){drawLinks();drawSel();return}
+    const ids=new Set([...sel].filter(k=>objs[k]&&!objs[k].locked&&objs[k].type!=='link'));
     // frames carry what sits inside them
-    for(const k of [...ids])if(objs[k].type==='frame'){const f=objs[k];for(const o of Object.values(objs))if(o.type!=='link'&&o.type!=='frame'&&o.x>=f.x&&o.y>=f.y&&o.x+o.w<=f.x+f.w&&o.y+o.h<=f.y+f.h)ids.add(o.id)}
+    for(const k of [...ids])if(objs[k].type==='frame'){const f=objs[k];for(const o of Object.values(objs))if(!o.locked&&o.type!=='link'&&o.type!=='frame'&&o.x>=f.x&&o.y>=f.y&&o.x+o.w<=f.x+f.w&&o.y+o.h<=f.y+f.h)ids.add(o.id)}
     drag={mode:'move',ids,sx:w.x,sy:w.y,start:Object.fromEntries([...ids].map(k=>[k,[objs[k].x,objs[k].y]])),moved:false,alt:e.altKey};
     drawLinks();drawSel();
   }else{
@@ -834,7 +915,8 @@ function zoomBy(f){zoomAt(innerWidth/2,innerHeight/2,clamp(view.z*f,.05,6))}
 function fit(){
   const b=bounds(Object.keys(objs));
   if(!b){view={x:innerWidth/2,y:innerHeight/2,z:1};viewChanged();return}
-  const z=clamp(Math.min((innerWidth-120)/b.w,(innerHeight-200)/b.h),.05,1.5);
+  const margin=innerWidth<600?32:120;
+  const z=clamp(Math.min((innerWidth-margin)/b.w,(innerHeight-200)/b.h),.05,1.5);
   view={z,x:innerWidth/2-(b.x+b.w/2)*z,y:innerHeight/2-(b.y+b.h/2)*z};
   world.classList.add('anim');viewChanged();setTimeout(()=>world.classList.remove('anim'),300);
 }
@@ -848,6 +930,7 @@ addEventListener('resize',placeCtx);
 let clipboard=null;
 const typing=()=>editing||/INPUT|TEXTAREA/.test(document.activeElement?.tagName);
 addEventListener('keydown',e=>{
+  if($('portals').open||e.key===' '&&e.target.closest('button,a'))return;
   if(e.key===' '&&!typing()){if(!space){space=true;setTool(tool)}e.preventDefault();return}
   if(typing()||!bid)return;
   const m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
@@ -861,8 +944,12 @@ addEventListener('keydown',e=>{
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del();return}
   if(e.key==='Escape'&&!shapeOptions.hidden){showShapes(false);return}
   if(e.key==='Escape'){sel.clear();setTool('select');render();return}
-  if(e.key==='Enter'&&sel.size===1){e.preventDefault();startEdit([...sel][0]);return}
-  if(e.key.startsWith('Arrow')&&sel.size){e.preventDefault();const s=e.shiftKey?20:2;snap();for(const id of sel){const o=objs[id];if(!o||o.type==='link')continue;if(e.key==='ArrowLeft')o.x-=s;if(e.key==='ArrowRight')o.x+=s;if(e.key==='ArrowUp')o.y-=s;if(e.key==='ArrowDown')o.y+=s}commit();return}
+  if(e.key==='Enter'&&sel.size===1&&!e.target.closest('button,a')){
+    e.preventDefault();const id=[...sel][0];
+    if(objs[id]?.portal)travel(objs[id].portal);else startEdit(id);
+    return;
+  }
+  if(e.key.startsWith('Arrow')&&sel.size){e.preventDefault();const s=e.shiftKey?20:2;snap();for(const id of sel){const o=objs[id];if(!o||o.locked||o.type==='link')continue;if(e.key==='ArrowLeft')o.x-=s;if(e.key==='ArrowRight')o.x+=s;if(e.key==='ArrowUp')o.y-=s;if(e.key==='ArrowDown')o.y+=s}commit();return}
   if(e.key==='?'){const h=$('help');h.style.display=h.style.display==='flex'?'none':'flex';return}
   if(e.key==='!'||(e.shiftKey&&e.code==='Digit1')){fit();return}
   if(e.key==='+'||e.key==='='){zoomBy(1.25);return}if(e.key==='-'){zoomBy(.8);return}
