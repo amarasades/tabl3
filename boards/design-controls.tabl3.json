@@ -1,0 +1,121 @@
+{
+ "format": "tabl3",
+ "version": 1,
+ "name": "Suit3 · Controls",
+ "created": 1797776026050,
+ "updated": 1797776026057,
+ "items": [
+  {
+   "id": "i0",
+   "type": "text",
+   "x": 0,
+   "y": 0,
+   "w": 600,
+   "h": 60,
+   "z": 0,
+   "text": "Controls",
+   "color": "ink",
+   "fs": 38,
+   "locked": true
+  },
+  {
+   "id": "i1",
+   "type": "doc",
+   "x": 0,
+   "y": 80,
+   "w": 320,
+   "h": 246,
+   "z": 1,
+   "text": "## Type & spacing\nGeist · 11, 12, 13, 14, 15, 18, 26 px. Use 13 for dense controls and 14 for reading. Spacing runs 2, 4, 6, 8, 12, 16, 20, 24 px.\n\n**Review**  Check 13 px hints against both glass themes.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i2",
+   "type": "doc",
+   "x": 344,
+   "y": 80,
+   "w": 320,
+   "h": 246,
+   "z": 2,
+   "text": "## Surfaces\nPaper for browsing, glass for tools. A lit 1 px rim, sheen, blur and shadow separate glass from the stage. Use denser glass over another panel.\n\n**Review**  Try white on white and dark on dark.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i3",
+   "type": "doc",
+   "x": 0,
+   "y": 346,
+   "w": 320,
+   "h": 246,
+   "z": 3,
+   "text": "## Corners & motion\nRadii step through 8, 12, 16 and 22 px, then pills. Subtract the inset for nested corners. Timings are 120, 200 and 350 ms.\n\n**Review**  Check reduced motion and nested controls.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i4",
+   "type": "doc",
+   "x": 344,
+   "y": 346,
+   "w": 320,
+   "h": 246,
+   "z": 4,
+   "text": "## Actions & feedback\nPrimary actions use ink. Ghost actions have a hairline. Danger uses red text. Filter chips toggle. Status pills only report state.\n\n**Review**  Compare hover, pressed, disabled, toast and keyboard focus.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i5",
+   "type": "doc",
+   "x": 0,
+   "y": 612,
+   "w": 320,
+   "h": 246,
+   "z": 5,
+   "text": "## Choices\nA switch applies a change immediately. A checkbox selects an item. Two to four related options fit a segmented control. Section tabs use an ink pill.\n\n**Review**  Can you distinguish current mode from a saved preference?",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i6",
+   "type": "doc",
+   "x": 344,
+   "y": 612,
+   "w": 320,
+   "h": 246,
+   "z": 6,
+   "text": "## Fields & rows\nPut a label and hint on the left and a recessed field on the right. Fold away rarely changed settings. Keep the 2 px focus ring clear.\n\n**Review**  Test long labels, decimals and keyboard navigation.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i7",
+   "type": "doc",
+   "x": 0,
+   "y": 878,
+   "w": 320,
+   "h": 246,
+   "z": 7,
+   "text": "## Menus & dialogs\nWrap labels. Keep menus 8 px from the viewport edge. Limit dialog height and let the content scroll while actions stay reachable.\n\n**Review**  Open near every corner with the keyboard visible.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i8",
+   "type": "doc",
+   "x": 344,
+   "y": 878,
+   "w": 320,
+   "h": 246,
+   "z": 8,
+   "text": "## Panels & bars\nDrag, fold and snap panels into lanes. Distinguish the selection bar from mode controls. Keep tooltips and accessible names on icon buttons.\n\n**Review**  Fold both lanes and recover every tool.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i9",
+   "type": "doc",
+   "x": 0,
+   "y": 1144,
+   "w": 320,
+   "h": 246,
+   "z": 9,
+   "text": "## 3D navigation\nCompare the view gizmo, axis colours, camera reset, property editor, scene hierarchy and node graph. Window dots control the app itself.\n\n**Review**  Check axis labels and selected objects without relying on colour.",
+   "color": "#ffffff"
+  }
+ ]
+}

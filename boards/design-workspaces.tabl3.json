@@ -1,0 +1,132 @@
+{
+ "format": "tabl3",
+ "version": 1,
+ "name": "Suit3 · Workspaces",
+ "created": 1797776026050,
+ "updated": 1797776026056,
+ "items": [
+  {
+   "id": "i0",
+   "type": "text",
+   "x": 0,
+   "y": 0,
+   "w": 600,
+   "h": 60,
+   "z": 0,
+   "text": "Workspaces",
+   "color": "ink",
+   "fs": 38,
+   "locked": true
+  },
+  {
+   "id": "i1",
+   "type": "doc",
+   "x": 0,
+   "y": 80,
+   "w": 320,
+   "h": 322,
+   "z": 1,
+   "text": "## SC3NE\nBrowse products on paper. Open a garment and the tools float on glass. Compare the library card, trim controls, scene tabs, docked areas and floating panels.\n\n**Review**  Can you tell which garment is selected over both a white studio and a dark scene?",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i2",
+   "type": "doc",
+   "x": 344,
+   "y": 80,
+   "w": 320,
+   "h": 322,
+   "z": 2,
+   "text": "## Cad3t\nThe header pairs the model name with Save and its status light. Tool tabs sit in rows of four. The studio uses lilac and peach glows behind glass.\n\n**Review**  Does the save light have a readable label? Compare the selection bar with SC3NE.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i3",
+   "type": "doc",
+   "x": 0,
+   "y": 422,
+   "w": 320,
+   "h": 322,
+   "z": 3,
+   "text": "## r3mesher\nMovable panels frame the garment. Reset view sits under the right lane. The white backdrop needs a visible edge around white glass.\n\n**Review**  Check Reset view with the lane full. Compare the installer’s Transmission, Pattern, Orbit and Glass studies separately.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i4",
+   "type": "doc",
+   "x": 344,
+   "y": 422,
+   "w": 320,
+   "h": 322,
+   "z": 4,
+   "text": "## R3nder-Engine\nA folding inspector holds Scene, Lights and Environment. Orbit and Fly change navigation. Frame view restores the starting camera. Light handles and axes live under Preview.\n\n**Review**  Should Frame view and Tabl3’s Fit board share a four-corner glyph?",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i5",
+   "type": "doc",
+   "x": 0,
+   "y": 764,
+   "w": 320,
+   "h": 322,
+   "z": 5,
+   "text": "## nois3\nSix noise colours occupy a 3 × 2 grid. A spectrum sits on the studio backdrop. The microphone indicator lives beside the wordmark. Folded panels retain their icons.\n\n**Review**  Can you tell when the microphone is open while the panel is folded?",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i6",
+   "type": "doc",
+   "x": 344,
+   "y": 764,
+   "w": 320,
+   "h": 322,
+   "z": 6,
+   "text": "## tabl3\nStationary dots, an ink tool selection and a blue object outline separate the board from its tools. On phones the name, zoom and shortcuts move into the menu.\n\n**Review**  At 320 px, test Shapes, Fit board, a locked item and the return trip through a Portal.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i7",
+   "type": "doc",
+   "x": 0,
+   "y": 1106,
+   "w": 320,
+   "h": 322,
+   "z": 7,
+   "text": "## DJ3\nScrolling waveforms, jog platters, pads, transport, faders, mixer and knobs sit on a dark desk. Mint and pink distinguish the decks. Amber means cue and red means record.\n\n**Review**  Keep deck identity visible when a pad lights up. Check whether a finger covers the fader value.",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i8",
+   "type": "doc",
+   "x": 344,
+   "y": 1106,
+   "w": 320,
+   "h": 322,
+   "z": 8,
+   "text": "## postapocapitalism\nThe sky runs from burnt orange through haze to sun. Chakra Petch and near-black brown ink give the landing page a voice of its own. Compare the product pages, guides and waitlist.\n\n**Review**  Check the lightest and darkest sky states. Can you find the route from the landing page to each app?",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i9",
+   "type": "doc",
+   "x": 0,
+   "y": 1448,
+   "w": 320,
+   "h": 322,
+   "z": 9,
+   "text": "## Amara-Sades\nAn off-white passport layout uses Arial, black ink and 3 px rules. Night mode reverses the paper and ink. A separate type study lives in type.html.\n\n**Review**  Review the passport at phone width. Do the heavy rules still leave enough space for the work?",
+   "color": "#ffffff"
+  },
+  {
+   "id": "i10",
+   "type": "doc",
+   "x": 344,
+   "y": 1448,
+   "w": 320,
+   "h": 322,
+   "z": 10,
+   "text": "## kol3dno\nAn ivory action and red sigil sit against near-black. A settings menu keeps the drawing clear. Native selects use 16 px text.\n\n**Review**  Check whether the sigil stays central when settings open and the phone rotates.",
+   "color": "#ffffff"
+  }
+ ]
+}

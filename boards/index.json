@@ -1,1 +1,8 @@
-["suit3-master.tabl3.json"]
+[
+ "suit3-master.tabl3.json",
+ "design-master.tabl3.json",
+ "design-identity.tabl3.json",
+ "design-colour.tabl3.json",
+ "design-controls.tabl3.json",
+ "design-workspaces.tabl3.json"
+]

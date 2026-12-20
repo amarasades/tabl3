@@ -1,0 +1,97 @@
+{
+ "format": "tabl3",
+ "version": 1,
+ "name": "Suit3 · Design master",
+ "created": 1797776026050,
+ "updated": 1797776026060,
+ "items": [
+  {
+   "id": "i0",
+   "type": "text",
+   "x": 0,
+   "y": 0,
+   "w": 668,
+   "h": 60,
+   "z": 0,
+   "text": "Suit3   /   Design master",
+   "color": "ink",
+   "fs": 38,
+   "locked": true
+  },
+  {
+   "id": "i1",
+   "type": "text",
+   "x": 0,
+   "y": 72,
+   "w": 668,
+   "h": 68,
+   "z": 1,
+   "text": "Select a card, then choose Enter. Use the back button to return.",
+   "color": "ink",
+   "fs": 19
+  },
+  {
+   "id": "i2",
+   "type": "doc",
+   "x": 0,
+   "y": 145,
+   "w": 320,
+   "h": 166,
+   "z": 2,
+   "text": "## 01   Identity\nCompare six original app icons and the portfolio, product site and sigil palettes.",
+   "color": "#ffffff",
+   "portal": "design-identity",
+   "locked": true
+  },
+  {
+   "id": "i3",
+   "type": "doc",
+   "x": 344,
+   "y": 145,
+   "w": 320,
+   "h": 166,
+   "z": 3,
+   "text": "## 02   Colour\nReview light and dark surfaces, status colours, 3D axes and the two DJ decks.",
+   "color": "#ffffff",
+   "portal": "design-colour",
+   "locked": true
+  },
+  {
+   "id": "i4",
+   "type": "doc",
+   "x": 0,
+   "y": 335,
+   "w": 320,
+   "h": 166,
+   "z": 4,
+   "text": "## 03   Controls\nCheck type, spacing, fields, switches, dialogs, toolbars, panels and navigation.",
+   "color": "#ffffff",
+   "portal": "design-controls",
+   "locked": true
+  },
+  {
+   "id": "i5",
+   "type": "doc",
+   "x": 344,
+   "y": 335,
+   "w": 320,
+   "h": 166,
+   "z": 5,
+   "text": "## 04   Workspaces\nExplore ten interfaces and the design questions each one raises.",
+   "color": "#ffffff",
+   "portal": "design-workspaces",
+   "locked": true
+  },
+  {
+   "id": "i6",
+   "type": "doc",
+   "x": 0,
+   "y": 535,
+   "w": 664,
+   "h": 151,
+   "z": 6,
+   "text": "## Review first\n- [ ] Compare the DJ3 and Tabl3 marks with the cube family.\n- [ ] Decide whether camera reset and Fit board share an icon.\n- [ ] Check contrast on white glass and status colours on dark glass.",
+   "color": "#ffffff"
+  }
+ ]
+}
