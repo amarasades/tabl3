@@ -809,7 +809,7 @@ function renderMenu(){
   (Store.mode==='db'?'':`<button class="mb" id="dirb"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>${Store.mode==='folder'?'Switch folder':'Open boards folder'}</button>`)+
   (Store.mode==='folder'?'<button class="mb" id="brwb"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Use this browser instead</button>':'')+
   '<button class="mb" id="impb"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Import board file</button>'+
-  (bid?'<button class="mb" id="expb"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Download board file</button><button class="mb" id="cpyb"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy board file</button>':'')+
+  (bid&&Store.mode!=='db'?'<button class="mb" id="expb"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Download board file</button>':'')+(bid?'<button class="mb" id="cpyb"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy board file</button>':'')+
   `<p class="where">${Store.mode==='folder'?'Boards are .tabl3.json files in the folder you opened. Claude can read and edit them there.':Store.mode==='db'?'Boards are saved with this page.':'Boards are saved in this browser. Open a folder to keep them as files.'}</p>`;
   ids.forEach(id=>menu.querySelector(`[data-open="${id}"]`).textContent=boards[id].name||'Untitled');
 }
