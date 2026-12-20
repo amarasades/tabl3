@@ -26,7 +26,10 @@ applyAppearance();
 :root{--dot:color-mix(in srgb,var(--ink) 16%,transparent)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+/* Keep native single-finger scrolling in the UI. The board handles its own gestures. */
+html,body{height:100%;margin:0;touch-action:pan-x pan-y}
+#tools,#ctx{touch-action:pan-x}
+#menu,#help{touch-action:pan-y}
 body{background:var(--bg);color:var(--ink);font:var(--text)/1.4 var(--font);overflow:hidden;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:var(--r-pill)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -665,6 +668,12 @@ stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();addImages(e.dataTransfer.files,toW(e.clientX,e.clientY))});
 
 /* ---------- pointer ---------- */
+// Safari can ignore viewport scale limits. Board zoom uses pointer events.
+if(navigator.maxTouchPoints){
+  for(const name of ['gesturestart','gesturechange']){
+    document.addEventListener(name,e=>e.preventDefault(),{passive:false});
+  }
+}
 let drag=null,space=false;const ptrs=new Map();let pinch=null;
 function setTool(t){
   tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
