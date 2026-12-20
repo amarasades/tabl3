@@ -124,17 +124,22 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 .swatch .tx{height:auto;padding:2px 12px 10px;font-weight:600;font-size:var(--text);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .where{margin:6px 10px 2px;font-size:var(--text-dense);color:var(--ink-2)}
 @media(pointer:coarse){.ib,#ctx .ib{width:var(--h-bar);height:var(--h-bar)}}
-#mobileView{display:none}
+#mobileSettings,#mobileView{display:none}
+#boardList{display:contents}
 @media(max-width:840px){#status{display:none}}
 @media(max-width:620px),(pointer:coarse){
-  #top{width:min(100vw - 24px,520px)}
-  #bname{flex:1;font-size:16px}
+  #top{right:12px;margin:auto;width:min(100vw - 24px,520px);padding:var(--space-2);justify-content:center}
+  #menub{position:absolute;left:var(--space-2)}
+  #logo,#helpb{display:none}
+  #mobileSettings{display:block}
+  #bname{width:100%;font-size:16px;background:var(--well)}
+  #menu>*{flex-shrink:0}
   #top .sep,#status,#zinb,#zoutb,#zoomv{display:none}
   #mobileView{display:flex;align-items:center;gap:var(--space-2)}
   #mobileView .ib{background:var(--well);font-size:var(--text-xl)}
   #menu{max-height:calc(100dvh - 84px)}
 }
-@media(max-width:390px){#logo{display:none}#top{padding-left:var(--space-2)}}
+
 @media(prefers-reduced-motion:no-preference){#world.anim{transition:transform var(--t) var(--ease)}}
 </style>
 </head>
@@ -175,7 +180,13 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 </div>
 
 <div class="pnl" id="ctx"></div>
-<div class="pnl" id="menu"></div>
+<div class="pnl" id="menu">
+  <div id="mobileSettings">
+    <h3><label for="bname">Board name</label></h3>
+    <button class="mb" id="shortcuts">Keyboard shortcuts</button>
+  </div>
+  <div id="boardList"></div>
+</div>
 <div class="pnl" id="help"><dl>
 <dt>V / H</dt><dd>Select / move the board</dd><dt>N T R O</dt><dd>Note, text, rectangle, circle</dd><dt>A P F I</dt><dd>Arrow, pen, frame, picture</dd>
 <dt>Space</dt><dd>Hold and drag to pan</dd><dt>Wheel</dt><dd>Scroll; Ctrl + wheel or pinch to zoom</dd><dt>Double-click</dt><dd>Add a note, or edit text</dd>
@@ -367,7 +378,7 @@ async function newBoard(){
   const n=Object.keys(boards).length+1,id='board-'+uid();
   boards[id]={name:'Board '+n,created:Date.now(),updated:Date.now()};
   await saveBoard(id);await openBoard(id);renderMenu();hideMenu();
-  setTimeout(()=>{$('bname').focus();$('bname').select()},50);
+  setTimeout(()=>{if(compact.matches)menu.style.display='flex';$('bname').focus();$('bname').select()},50);
 }
 async function deleteBoard(id){
   if(!await ask('Delete “'+(boards[id]?.name||'Untitled')+'” and everything on it? This can’t be undone.'))return;
@@ -686,6 +697,7 @@ stage.addEventListener('pointerdown',e=>{
   if(!bid)return;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){ // pinch
+    stage.classList.remove('panning');
     if(drag?.mode==='pen'||drag?.mode==='move'){cancelDrag()}
     const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v:{...view}};drag=null;return;
   }
@@ -693,8 +705,9 @@ stage.addEventListener('pointerdown',e=>{
   if(editing&&id===editing)return;
   if(editing)stopEdit();
   stage.setPointerCapture(e.pointerId);
-  if(e.button===1||space||tool==='hand'||(e.button===0&&e.pointerType==='touch'&&tool==='select'&&!id)){
-    drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};stage.classList.add('panning');return}
+  const blankTouch=e.button===0&&e.pointerType==='touch'&&tool==='select'&&!id&&!e.target.dataset.h;
+  if(e.button===1||space||tool==='hand'||blankTouch){
+    drag={mode:'pan',tap:blankTouch&&!space,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};stage.classList.add('panning');return}
   if(e.button!==0)return;
   if(e.target.dataset.h){const o=objs[[...sel][0]];snap();drag={mode:'resize',id:o.id,w0:o.w,h0:o.h,fs0:o.fs,sx:w.x,sy:w.y,ids:new Set([o.id]),moved:false};return}
   if(tool==='pen'){drag={mode:'pen',pts:[[w.x,w.y]]};return}
@@ -722,7 +735,10 @@ stage.addEventListener('pointermove',e=>{
     const z=clamp(pinch.v.z*d/pinch.d,.05,6);const wx=(pinch.m.x-pinch.v.x)/pinch.v.z,wy=(pinch.m.y-pinch.v.y)/pinch.v.z;view={x:m.x-wx*z,y:m.y-wy*z,z};viewChanged();return}
   if(!drag)return;
   const w=toW(e.clientX,e.clientY);
-  if(drag.mode==='pan'){view.x=drag.vx+e.clientX-drag.sx;view.y=drag.vy+e.clientY-drag.sy;viewChanged();return}
+  if(drag.mode==='pan'){
+    if(drag.tap&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;
+    drag.tap=false;
+    view.x=drag.vx+e.clientX-drag.sx;view.y=drag.vy+e.clientY-drag.sy;viewChanged();return}
   if(drag.mode==='move'){
     const dx=w.x-drag.sx,dy=w.y-drag.sy;
     if(!drag.moved){if(Math.hypot(dx,dy)*view.z<3)return;drag.moved=true;snap();
@@ -774,7 +790,9 @@ function endPtr(e){
     if(o.type!=='frame')requestAnimationFrame(()=>startEdit(o.id));
   }
   else if(d.mode==='marq'){render()}
-  else if(d.mode==='pan'){}
+  else if(d.mode==='pan'&&d.tap&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<8){
+    sel.clear();render();
+  }
 }
 stage.addEventListener('pointerup',endPtr);stage.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;if(drag)cancelDrag()});
 stage.addEventListener('dblclick',e=>{
@@ -841,7 +859,7 @@ addEventListener('paste',e=>{
 /* ---------- boards menu ---------- */
 function renderMenu(){
   const ids=Object.keys(boards).sort((a,b)=>(boards[b].updated||0)-(boards[a].updated||0));
-  menu.innerHTML='<div id="mobileView"><button class="mb" data-view="zoomv">Fit board</button><button class="ib" data-view="zoutb" aria-label="Zoom out">−</button><button class="ib" data-view="zinb" aria-label="Zoom in">+</button></div><h3>Boards</h3>'+ids.map(id=>`<div class="bi${id===bid?' on':''}"><button class="n" data-open="${id}"></button><button class="ib" data-delb="${id}" title="Delete board" aria-label="Delete board"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')+
+  $('boardList').innerHTML='<div id="mobileView"><button class="mb" data-view="zoomv">Fit board</button><button class="ib" data-view="zoutb" aria-label="Zoom out">−</button><button class="ib" data-view="zinb" aria-label="Zoom in">+</button></div><h3>Boards</h3>'+ids.map(id=>`<div class="bi${id===bid?' on':''}"><button class="n" data-open="${id}"></button><button class="ib" data-delb="${id}" title="Delete board" aria-label="Delete board"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')+
   '<span style="height:1px;background:var(--hair);margin:6px 0"></span><button class="mb" id="newb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New board</button>'+
   (Store.mode==='db'?'':`<button class="mb" id="dirb"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>${Store.mode==='folder'?'Switch folder':'Open boards folder'}</button>`)+
   (Store.mode==='folder'?'<button class="mb" id="brwb"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Use this browser instead</button>':'')+
@@ -864,7 +882,15 @@ menu.addEventListener('click',e=>{
   else if(e.target.closest('#cpyb')){copyBoard();hideMenu()}
 });
 function hideMenu(){menu.style.display='none'}
-$('menub').onclick=e=>{e.stopPropagation();menu.style.display=menu.style.display==='flex'?'none':'flex'};
+// Keep the same input and its editing state across layout changes.
+const compact=matchMedia('(max-width:620px),(pointer:coarse)');
+function placeName(){
+  (compact.matches?$('shortcuts'):$('menub')).before($('bname'));
+}
+compact.addEventListener('change',placeName);
+placeName();
+$('shortcuts').onclick=()=>{hideMenu();$('helpb').click()};
+$('menub').onclick=e=>{e.stopPropagation();$('help').style.display='none';menu.style.display=menu.style.display==='flex'?'none':'flex'};
 $('firstb').onclick=newBoard;
 $('impf').onchange=e=>{importFiles([...e.target.files]);e.target.value='';hideMenu()};
 $('bname').addEventListener('input',e=>{if(!bid)return;boards[bid].name=e.target.value.slice(0,120);clearTimeout(touchT);touchT=setTimeout(()=>{saveBoard(bid);renderMenu()},700)});
