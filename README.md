@@ -9,3 +9,11 @@ frames, pictures, doc cards and colour swatches.
 Every board is a `.tabl3.json` file there, so Claude can read and edit it too. See `docs/BOARD_FORMAT.md`.
 
 Shortcuts: press `?` in the app.
+
+## Interface design
+
+Tabl3 uses the shared Suit3 design language. Copy DESIGN.md and app/src/tokens.css
+from amarasades/SC3NE into this directory unchanged (current revision a58fec7).
+Keep board-specific styling in index.html. Geist Latin comes from
+@fontsource-variable/geist 5.3.1 under the SIL Open Font License.
+Bump the cache version in sw.js when updating the shell or its assets.
