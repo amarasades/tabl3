@@ -145,14 +145,19 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 
 @media(prefers-reduced-motion:no-preference){#world.anim{transition:transform var(--t) var(--ease)}}
 
-:is(#portals,#network){background:var(--bg);color:var(--ink);border:0;border-radius:var(--r-panel);padding:var(--space-6);width:min(360px,92vw);box-shadow:var(--lift)}
-:is(#portals,#network)::backdrop{background:var(--ink-3)}
+:is(#portals,#network,#incomingNote){background:var(--bg);color:var(--ink);border:0;border-radius:var(--r-panel);padding:var(--space-6);width:min(360px,92vw);box-shadow:var(--lift)}
+:is(#portals,#network,#incomingNote)::backdrop{background:var(--ink-3)}
 #portals h2{margin:0;padding:var(--space-4);font-size:var(--text-xl)}
 #portals button{overflow-wrap:anywhere}
 #portals [data-remove]{color:var(--bad)}
 #returnBoard{position:fixed;left:var(--space-5);top:72px;background:var(--surface);box-shadow:var(--lift);height:var(--h-bar);padding:0 var(--space-6);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it[data-mark]::after{content:attr(data-mark);position:absolute;right:0;top:0;background:var(--primary);color:var(--on-primary);font:var(--weight-semibold) var(--text)/1 var(--font);padding:var(--space-3);border-radius:var(--r-md);pointer-events:none;transform-origin:top right;transform:scale(clamp(.35,var(--iz),2))}
 #ctx [data-c=enter]{background:var(--primary);color:var(--on-primary);height:var(--h-lg);padding:0 var(--space-5);max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#incomingNote h2{margin:0;font-size:var(--text-xl)}
+#incomingTitle{overflow-wrap:anywhere;max-height:6em;overflow:auto}
+#incomingNote select,#incomingNote button{display:block;width:100%;min-height:44px;background:var(--well);color:inherit;border:0;border-radius:var(--r-md);font-size:16px;padding:10px;margin-top:8px}
+#incomingNote #addIncoming{background:var(--primary);color:var(--on-primary)}
+#incomingNote form{margin:0}
 #network input{display:block;width:100%;margin:var(--space-3) 0 var(--space-5);background:var(--well);border:none;border-radius:var(--r-md);padding:var(--space-5);color:inherit;font-size:16px}
 #network button{padding:var(--space-5);background:var(--well);margin:var(--space-1)}
 #network #netPair{background:var(--primary);color:var(--on-primary)}
@@ -219,11 +224,20 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 <dt>Ctrl Z / Y</dt><dd>Undo / redo</dd><dt>Ctrl D</dt><dd>Duplicate</dd><dt>Ctrl C / V</dt><dd>Copy / paste, also pictures</dd><dt>Delete</dt><dd>Remove selection</dd><dt>Shift 1</dt><dd>Fit everything</dd>
 </dl></div>
 <button id="returnBoard" hidden></button>
+<dialog id="incomingNote" aria-labelledby="incomingHeading">
+  <h2 id="incomingHeading">Add a note from Not3</h2>
+  <p id="incomingTitle"></p>
+  <label for="incomingBoard">Choose a board</label>
+  <select id="incomingBoard"></select>
+  <p id="incomingStatus" role="status"></p>
+  <button id="addIncoming" type="button">Add note</button>
+  <form method="dialog"><button>Cancel</button></form>
+</dialog>
 <dialog id="network" aria-labelledby="netTitle">
 <h2 id="netTitle">N3twork</h2>
 <p id="netHost"></p><p id="netStatus" role="status"></p>
 <div id="netSetup">
-<p>Pair with your own laptop to sync all boards in this browser. Use a fresh invitation for each device.</p>
+<p>Viewers download boards. Editors and admins sync this browser’s boards. Admins can also manage devices.</p>
 <label>Device name<input id="netName" maxlength="60" placeholder="My iPhone"></label>
 <label>Invitation<input id="netCode" type="password" autocomplete="off" spellcheck="false"></label>
 <button id="netPair">Pair and sync</button>
@@ -235,8 +249,10 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 <div id="destinations"></div><form method="dialog"><button class="mb">Cancel</button></form></dialog>
 <div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgt"></p><div class="row"><button id="dlgno" type="button">Cancel</button><button id="dlgok" type="button" class="danger">Delete</button></div></div></div>
 <div id="toast" role="status"></div>
-<input type="file" id="file" accept="image/*" multiple><input type="file" id="impf" accept=".json,application/json" multiple hidden>
+<input type="file" id="file" accept="image/*" multiple><input type="file" id="not3f" multiple hidden>
+<input type="file" id="impf" accept=".json,application/json" multiple hidden>
 
+<script src="not3-file.js"></script>
 <script src="n3twork.js"></script>
 <script>
 {
@@ -432,11 +448,11 @@ async function saveBoard(id){
   else if(Store.mode==='folder'){if(id===bid)writeFolderSoon();else{try{const fh=await Store.dir.getFileHandle(fileName(id),{create:true});const w=await fh.createWritable();await w.write(JSON.stringify({...toFile(id),items:[]},null,1));await w.close()}catch(e){toast('Couldn’t create the file: '+(e?.message||e))}}}
   else{const d=lsGet();d.boards=boards;lsSet(d)}
 }
-async function newBoard(){
+async function newBoard(focusName=true){
   const n=Object.keys(boards).length+1,id='board-'+uid();
   boards[id]={name:'Board '+n,created:Date.now(),updated:Date.now()};
   await saveBoard(id);await openBoard(id);renderMenu();hideMenu();
-  setTimeout(()=>{if(compact.matches)menu.style.display='flex';$('bname').focus();$('bname').select()},50);
+  if(focusName)setTimeout(()=>{if(compact.matches)menu.style.display='flex';$('bname').focus();$('bname').select()},50);
 }
 async function deleteBoard(id){
   if(!await ask(Store.mode==='browser'&&net?.paired()?'Remove from this browser? The laptop keeps its copy.':'Delete “'+(boards[id]?.name||'Untitled')+'” and everything on it? This can’t be undone.'))return;
@@ -455,6 +471,25 @@ async function deleteBoard(id){
   afterBoards();
 }
 /* import / export */
+/* A .not3 file inserts a copy into the open board, without replacing it. */
+async function addNot3Files(files,at=toW(innerWidth/2,innerHeight/2)){
+  if(!files.length)return;
+  if(!bid){toast('Open a board before adding a note.');return}
+  const target=bid,cards=[];
+  for(const file of files){
+    try{
+      const note=Not3File.parse(await file.text());
+      cards.push(Not3File.card(note,cards.length));
+    }catch(error){
+      toast('No notes added. '+file.name+' — '+error.message);
+      return;
+    }
+  }
+  if(bid!==target){toast('Board changed. Add the notes again.');return}
+  stopEdit();
+  snap();
+  paste(cards,0,at);
+}
 async function importFiles(files){
   for(const f of files){
     try{const b=JSON.parse(await f.text());if(b.format!=='tabl3')throw new Error('not a Tabl3 board');
@@ -788,7 +823,13 @@ async function addImages(files,at){
 $('imgb').onclick=()=>{showShapes(false);$('file').click()};
 $('file').onchange=e=>{addImages(e.target.files);e.target.value=''};
 stage.addEventListener('dragover',e=>e.preventDefault());
-stage.addEventListener('drop',e=>{e.preventDefault();addImages(e.dataTransfer.files,toW(e.clientX,e.clientY))});
+stage.addEventListener('drop',e=>{
+  e.preventDefault();
+  const files=[...e.dataTransfer.files],at=toW(e.clientX,e.clientY);
+  const isNote=f=>/\.not3$/i.test(f.name);
+  addNot3Files(files.filter(isNote),at);
+  addImages(files.filter(f=>!isNote(f)),at);
+});
 
 /* ---------- pointer ---------- */
 // Safari can ignore viewport scale limits. Board zoom uses pointer events.
@@ -950,7 +991,7 @@ addEventListener('resize',placeCtx);
 let clipboard=null;
 const typing=()=>editing||/INPUT|TEXTAREA/.test(document.activeElement?.tagName);
 addEventListener('keydown',e=>{
-  if($('network').open||$('portals').open||e.key===' '&&e.target.closest('button,a'))return;
+  if($('incomingNote').open||$('network').open||$('portals').open||e.key===' '&&e.target.closest('button,a'))return;
   if(e.key===' '&&!typing()){if(!space){space=true;setTool(tool)}e.preventDefault();return}
   if(typing()||!bid)return;
   const m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
@@ -992,10 +1033,11 @@ addEventListener('paste',e=>{
 /* ---------- boards menu ---------- */
 function renderMenu(){
   const ids=Object.keys(boards).sort((a,b)=>(boards[b].updated||0)-(boards[a].updated||0));
-  $('boardList').innerHTML='<a class="mb" style="color:inherit;text-decoration:none" href="design.html">Suit3 design master ↗</a><h3>Boards</h3>'+ids.map(id=>`<div class="bi${id===bid?' on':''}"><button class="n" data-open="${id}"></button><button class="ib" data-delb="${id}" title="Delete board" aria-label="Delete board"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')+
+  $('boardList').innerHTML='<a class="mb" style="color:inherit;text-decoration:none" href="https://amarasades.github.io/n3twork-web/">← N3twork home</a><a class="mb" style="color:inherit;text-decoration:none" href="https://amarasades.github.io/Not3/">Open Not3 ↗</a><a class="mb" style="color:inherit;text-decoration:none" href="design.html">Suit3 design master ↗</a><h3>Boards</h3>'+ids.map(id=>`<div class="bi${id===bid?' on':''}"><button class="n" data-open="${id}"></button><button class="ib" data-delb="${id}" title="Delete board" aria-label="Delete board"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')+
   '<span style="height:1px;background:var(--hair);margin:6px 0"></span><button class="mb" id="newb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New board</button>'+
   (Store.mode==='db'?'':`<button class="mb" id="dirb"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>${Store.mode==='folder'?'Switch folder':'Open boards folder'}</button>`)+
   (Store.mode==='folder'?'<button class="mb" id="brwb"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Use this browser instead</button>':'')+
+  (bid?'<button class="mb" id="not3b"><svg viewBox="0 0 24 24"><path d="M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h5"/></svg>Add .not3 notes</button>':'')+
   '<button class="mb" id="impb"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Import board file</button>'+
   (bid&&Store.mode!=='db'?'<button class="mb" id="expb"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Download board file</button>':'')+(bid?'<button class="mb" id="cpyb"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy board file</button>':'')+
   `<p class="where">${Store.mode==='folder'?'Boards are .tabl3.json files in the folder you opened. Claude can read and edit them there.':Store.mode==='db'?'Boards are saved with this page.':'Boards are saved in this browser. Open a folder to keep them as files.'}</p>`;
@@ -1010,6 +1052,7 @@ menu.addEventListener('click',e=>{
   else if(e.target.closest('#newb'))newBoard();
   else if(e.target.closest('#dirb'))pickFolder();
   else if(e.target.closest('#brwb')){idb('put',null);Store.lastDir=null;useBrowser();hideMenu()}
+  else if(e.target.closest('#not3b'))$('not3f').click();
   else if(e.target.closest('#impb'))$('impf').click();
   else if(e.target.closest('#expb')){exportBoard();hideMenu()}
   else if(e.target.closest('#cpyb')){copyBoard();hideMenu()}
@@ -1027,6 +1070,7 @@ placeControls();
 $('shortcuts').onclick=()=>{hideMenu();$('helpb').click()};
 $('menub').onclick=e=>{e.stopPropagation();$('help').style.display='none';menu.style.display=menu.style.display==='flex'?'none':'flex'};
 $('firstb').onclick=newBoard;
+$('not3f').onchange=e=>{addNot3Files([...e.target.files]);e.target.value='';hideMenu()};
 $('impf').onchange=e=>{importFiles([...e.target.files]);e.target.value='';hideMenu()};
 $('bname').addEventListener('input',e=>{if(!bid)return;boards[bid].name=e.target.value.slice(0,120);clearTimeout(touchT);touchT=setTimeout(()=>{saveBoard(bid);renderMenu()},700)});
 $('bname').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape')e.target.blur()});
@@ -1044,7 +1088,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#items',Object.values(objs
 const net=window.createN3twork?.({
   load:lsGet,hideMenu,
   ready:()=>Store.mode==='browser'&&!storageFull&&!drag&&!editing&&document.activeElement!==$('bname')&&
-    !$('portals').open&&$('dlg').style.display!=='grid',
+    !$('incomingNote').open&&!$('portals').open&&$('dlg').style.display!=='grid',
   save(d,id,copy){
     if(!lsSet(d))throw Error('Storage full · export your work');
     if(!id)return;
@@ -1059,11 +1103,60 @@ const net=window.createN3twork?.({
     if(copy)toast('Both versions saved. Find the conflict copy in Boards.');
   }
 });
+// Same-tab handoff from the sibling Not3 app. Never read note text from a URL.
+function receiveNot3(){
+  if(location.search!=='?from=not3')return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  let note;
+  try{
+    const key='n3twork:pending-note';
+    const raw=sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    const pending=JSON.parse(raw);
+    if(!Number.isFinite(pending?.created)||Math.abs(Date.now()-pending.created)>300000)throw Error();
+    note=Not3File.parse(pending.file);
+  }catch{
+    toast('Note unavailable. Send it again from Not3.');
+    return;
+  }
+  const dialog=$('incomingNote'),select=$('incomingBoard'),addButton=$('addIncoming'),info=$('incomingStatus');
+  $('incomingTitle').textContent=note.title||note.body.slice(0,100);
+  const ids=Object.keys(boards).sort((a,b)=>(boards[b].updated||0)-(boards[a].updated||0));
+  for(const id of ids)select.add(new Option(boards[id].name||'Untitled',id));
+  select.add(new Option('New board',''));
+  select.value=boards[bid]?bid:'';
+  info.textContent=Store.mode==='browser'&&net?.paired()
+    ?'Editors and admins sync this board to the paired server. Viewer edits stay local.'
+    :'The original stays in Not3.';
+  addButton.onclick=async()=>{
+    addButton.disabled=true;
+    try{
+      stopEdit();
+      const id=select.value;
+      if(id){
+        if(!boards[id])throw Error();
+        if(id!==bid)await openBoard(id);
+        if(id!==bid)throw Error();
+      }else{
+        await newBoard(false);
+      }
+      if(!bid||!boards[bid])throw Error();
+      snap();
+      paste([Not3File.card(note)],0,toW(innerWidth/2,innerHeight/2));
+      dialog.close();
+    }catch{
+      info.textContent='Couldn’t add the note. Check the board and try again.';
+    }finally{addButton.disabled=false}
+  };
+  dialog.addEventListener('close',()=>{addButton.onclick=null},{once:true});
+  dialog.showModal();
+}
+
 /* ---------- boot ---------- */
 setTool('select');applyView();
 window.claude?.hot?.ready?.(()=>{});
 if(!window.claude&&'serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-startStore();
+startStore().then(receiveNot3);
 }
 </script>
 </body>
