@@ -61,3 +61,7 @@ Any item except a connector can have two optional properties.
 - `"locked": true` pins the position and size. Dragging, arrow keys and moving a surrounding frame leave it in place. Its content can still be edited, copied or deleted.
 
 Select an item and choose the double oval **Portal to…**. Pick a board, then use **Enter** on the selection bar to visit it. The back button returns through the current trail. Opening a board from the menu starts a new trail. Use **Portal to…** to replace or remove a destination, including one that has been deleted. The padlock toggles the position lock.
+
+## Single notes
+
+A [Not3 file](https://github.com/amarasades/Not3/blob/main/FORMAT.md) carries one note. Use **Boards → Add .not3 notes** or drop the file on the canvas to insert a copy. The tag selects the colour. Long text becomes a scrollable document. A batch is one undo operation. An incoming transfer from the Not3 site asks for a destination before changing a board. The card follows the board’s existing storage and device access settings.

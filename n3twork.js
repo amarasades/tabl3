@@ -3,13 +3,18 @@ window.createN3twork = function(adapter) {
   const key='tabl3:n3twork';
   const get=id=>document.getElementById(id);
   const dialog=get('network');
-  let session, busy=false;
+  let session, access=null, controls=null, busy=false;
   try{session=JSON.parse(localStorage.getItem(key))}catch{}
   function report(text){
-    get('netStatus').textContent=text;
+    if(controls){
+      controls.hidden=access?.role!=='admin';
+      if(controls.hidden){controls.open=false;controls.querySelector('div').replaceChildren();controls.querySelector('p').textContent=''}
+    }
+    get('netStatus').textContent=[access?.role,text].filter(Boolean).join(' · ');
     get('netOpen').textContent=session?'N3twork · '+text:'Connect N3twork';
     get('netSetup').hidden=!!session;
     get('netStop').hidden=!session;
+    adapter.status?.({paired:!!session,url:session?.url,text,access});
     get('netNow').hidden=!session;
     get('netHost').textContent=session?.url||'';
   }
@@ -18,17 +23,24 @@ window.createN3twork = function(adapter) {
     const response=await fetch(client.url+path,{...options,headers:{...headers,...options.headers},
       mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
       signal:AbortSignal.timeout(15000)});
-    if(response.status===401)throw Error('Access denied. Pair again.');
-    if(response.status===409)throw Error('Board changed. Retrying…');
+    if(response.status===401){
+      if(session===client)access=null;
+      throw Error('Access denied. Pair again.');
+    }
+    if(response.status===403)throw Error('Permission denied. Check your device role.');
+    if(response.status===423)throw Error('Board access paused.');
+    if(response.status===404)throw Error('Revision unavailable.');
+    if(response.status===409)throw Error('Board changed. Refresh before retrying.');
     if(!response.ok)throw Error('Sync paused · '+response.status);
     return response;
   }
   function showError(e){
+    if(e.message==='Permission denied. Check your device role.')access=null;
     report(e instanceof TypeError || e.name==='TimeoutError'?'Offline · retrying':e.message);
   }
   get('netOpen').onclick=()=>{adapter.hideMenu();dialog.showModal()};
   get('netStop').onclick=()=>{
-    session=null;localStorage.removeItem(key);
+    access=null;session=null;localStorage.removeItem(key);
     report('Disconnected. Local copies remain. Revoke this device on the laptop.');
   };
   get('netPair').onclick=async()=>{
@@ -37,7 +49,7 @@ window.createN3twork = function(adapter) {
       report('Paste a full invitation from your laptop.');return;
     }
     if(!adapter.ready()){report('Finish editing and use browser storage to pair.');return}
-    if(!confirm('Sync ALL browser boards with '+url+'? Only continue if this is your own N3twork address.'))return;
+    if(!confirm('Pair with '+url+'? Editor and admin access sync ALL browser boards. Viewer access allows downloads only.'))return;
     get('netPair').disabled=true;
     try{
       const response=await request({url},'/pair',{method:'POST',headers:{
@@ -54,8 +66,8 @@ window.createN3twork = function(adapter) {
   };
   const idOK=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,60}$/.test(id) && !(id in Object.prototype);
   function checked(board){
-    if(board.format!=='tabl3'||board.version!==1||typeof board.name!=='string'||!Array.isArray(board.items))return false;
-    return board.items.every(i=>idOK(i.id)&&
+    if(!board||board.format!=='tabl3'||board.version!==1||typeof board.name!=='string'||!Array.isArray(board.items))return false;
+    return board.items.every(i=>i&&idOK(i.id)&&
       ['link','frame','sticky','text','rect','ellipse','doc','image','swatch','pen'].includes(i.type)&&
       (i.color==null||/^(ink|#[0-9a-f]{6})$/i.test(i.color))&&
       (i.text==null||typeof i.text==='string')&&
@@ -125,7 +137,28 @@ window.createN3twork = function(adapter) {
     if(!adapter.ready()){report('Paused · finish editing or switch to browser storage');return}
     busy=true;
     try{
+      const response=await fetch(client.url+'/me',{
+        headers:{Authorization:'Bearer '+client.token},credentials:'omit',cache:'no-store',
+        redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)
+      });
+      if(!active(client))return;
+      // Previous servers expose an editor-only board API and return 404 for /me.
+      if(response.status===404)access={role:'editor',legacy:true,paused:false};
+      else{
+        if(!response.ok){access=null;throw Error('Check device access or pair again.')}
+        const current=await response.json();
+        if(!active(client))return;
+        if(!['viewer','editor','admin'].includes(current.role)){access=null;throw Error('Unknown device role.')}
+        access=current;
+      }
+      if(access.paused){report('Board access paused.');return}
       const heads=await (await request(client,'/boards')).json();
+      if(!active(client))return;
+      adapter.heads?.(heads);
+      if(access.role==='viewer'){
+        report('Last check '+new Date().toLocaleTimeString()+' · Download only. Edits stay local.');
+        return;
+      }
       const remote=new Map(heads.map(b=>[b.id,b]));
       const ids=new Set([...Object.keys(adapter.load().boards),...remote.keys()]);
       let error;
@@ -147,5 +180,94 @@ window.createN3twork = function(adapter) {
   setInterval(sync,4000);
   addEventListener('online',sync);
   document.addEventListener('visibilitychange',sync);
-  return {sync,fingerprint,paired:()=>!!session};
+  // Limit dashboard operations to the authenticated board API.
+  async function revision(id,rev){
+    const client=session;
+    if(!client||!idOK(id)||!Number.isSafeInteger(rev)||rev<1)throw Error('Choose a board revision.');
+    const response=await request(client,'/boards/'+id+'/'+rev);
+    if(!active(client))throw Error('Connection changed. Try again.');
+    return response.blob();
+  }
+  async function upload(id,board,base){
+    const client=session;
+    if(!client||!access||access.role==='viewer'||access.paused)throw Error('Board upload unavailable.');
+    if(!client||!idOK(id)||!checked(board)||!Number.isSafeInteger(base)||base<0)
+      throw Error('Invalid board or revision.');
+    return request(client,'/boards/'+id,{method:'PUT',body:JSON.stringify(board),
+      headers:{'Content-Type':'application/json','If-Match':'"'+base+'"'}});
+  }
+  async function manage(path,method='GET',role){
+    if(!session||access?.role!=='admin')throw Error('Admin access required.');
+    const current=session;
+    const response=await request(current,path,{method,headers:role?{'X-Role':role}:{}});
+    if(current!==session)throw Error('Connection changed.');
+    return response.json();
+  }
+  // The host-served Tabl3 editor can administer devices without GitHub Pages.
+  if(!adapter.status){
+    const panel=document.createElement('details');
+    panel.hidden=true;
+    panel.innerHTML='<summary>Device administration</summary><button type="button">Refresh devices</button><div></div><p role="status"></p>';
+    dialog.append(panel);
+    const list=panel.querySelector('div'),message=panel.querySelector('p');
+    function button(label,action){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=label;
+      b.onclick=async()=>{
+        b.disabled=true;
+        try{await action();await refreshDevices()}catch(error){message.textContent=error.message}
+        finally{b.disabled=false}
+      };
+      return b;
+    }
+    async function refreshDevices(){
+      const data=await manage('/devices');
+      if(access?.role!=='admin')return;
+      list.replaceChildren();
+      for(const device of data.devices){
+        const row=document.createElement('div'),name=document.createElement('p');
+        name.textContent=device.label+' · '+device.role;
+        row.append(name);
+        if(device.role!=='admin'){
+          const role=device.role==='viewer'?'editor':'viewer';
+          row.append(button('Make '+role,async()=>{
+            if(confirm('Change '+device.label+' to '+role+'?'))await manage('/devices/'+device.id,'PUT',role);
+          }),button('Revoke',async()=>{
+            if(confirm('Revoke '+device.label+'? Saved copies remain.'))await manage('/devices/'+device.id,'DELETE');
+          }));
+        }
+        list.append(row);
+      }
+      for(const role of ['viewer','editor'])list.append(button('Invite '+role,async()=>{
+        if(!confirm('Replace any active invitation with one for a '+role+'?'))return;
+        const grant=await manage('/invite','POST',role);
+        const input=document.createElement('input');
+        input.readOnly=true;input.value=grant.invitation;input.onclick=()=>input.select();
+        message.textContent='Share privately. Valid once for five minutes.';
+        message.append(input);
+        setTimeout(()=>{if(input.isConnected)message.textContent=''},300000);
+      }));
+      if(data.inviting)list.append(button('Cancel invitation',async()=>{await manage('/invite','DELETE');message.textContent=''}));
+      else message.textContent='';
+      list.append(button(data.paused?'Resume boards':'Pause boards',async()=>{
+        if(data.paused||confirm('Pause board access and cancel pending invitations?')){
+          await manage(data.paused?'/resume':'/pause','POST');
+          await sync();
+        }
+      }));
+    }
+    panel.querySelector('button').onclick=()=>refreshDevices().catch(error=>message.textContent=error.message);
+    panel.ontoggle=()=>{if(panel.open)panel.querySelector('button').click()};
+    dialog.addEventListener('close',()=>{message.textContent='';panel.open=false});
+    controls=panel;
+  }
+  return {
+    sync,fingerprint,paired:()=>!!session,revision,upload,checked,snapshot,idOK,
+    access:()=>access,
+    listDevices:()=>manage('/devices'),
+    invite:role=>manage('/invite','POST',role),
+    cancelInvite:()=>manage('/invite','DELETE'),
+    changeDevice:(id,role)=>manage('/devices/'+encodeURIComponent(id),role?'PUT':'DELETE',role),
+    pause:paused=>manage(paused?'/pause':'/resume','POST'),
+  };
 };

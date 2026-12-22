@@ -2,6 +2,18 @@
 
 Written by Claude on 2026-12-20 for whoever picks up Tabl3 next (ChatGPT or another AI).
 
+## Current integrations
+
+[Open Tabl3](https://amarasades.github.io/tabl3/) · [N3twork dashboard](https://amarasades.github.io/n3twork-web/) · [Not3](https://amarasades.github.io/Not3/)
+
+The public dashboard links to this site, including board IDs in the URL fragment. Tabl3 desktop and Safari releases stay with the product. Review [the release rules](AGENTS.md) before publishing.
+
+A single `.not3` file opens as an editable copy using **Boards → Add .not3 notes** or file drop. For same-tab transfers the board picker checks a one-use session entry. It leaves the board alone on cancellation. See [the file contract](docs/BOARD_FORMAT.md#single-notes).
+
+The latest N3twork host assigns Viewer, Editor or Admin to each device. Only editors and admins sync changes. Admins can manage lower roles and pause or resume board transfers from the connection dialog. See [device privileges](https://github.com/amarasades/n3twork-web/blob/main/docs/DEVICE_ACCESS.md).
+
+The new transfer and role logic was exercised in JavaScript with simulated inputs. Physical Safari, the installed desktop build and a paired laptop still need an end-to-end check.
+
 ## What Tabl3 is
 A board app for Amara: Miro-style canvas plus features from other kinds of products (Figma, FigJam,
 Milanote, Notion, Excalidraw, Whimsical). Its job is **master design boards for her whole app suite
@@ -11,7 +23,7 @@ She wants it as a website (GitHub Pages) and an app.
 ## Where things are
 - Repo: https://github.com/amarasades/tabl3 (public). Push to `main` and the site updates itself.
 - Website: https://amarasades.github.io/tabl3/
-- `index.html` is the whole app: plain HTML, CSS and one script, no build step, no framework. Keep it that way unless there is a real reason.
+- The browser app uses plain HTML, CSS and JavaScript. `index.html` loads `not3-file.js` for the file reader and `n3twork.js` for pairing and permissions. There is no build step.
 - `sw.js` + `manifest.webmanifest` + `icon-*.png`: installable app (PWA) with offline start. Bump `CACHE` in `sw.js` when you change the shell files.
 - `boards/*.tabl3.json`: boards as plain JSON. `boards/index.json` lists the ones the website shows.
 - `docs/BOARD_FORMAT.md`: the board file format. Read this before touching boards or item types.
