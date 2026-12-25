@@ -59,3 +59,7 @@ Item types: `sticky`, `text`, `rect`, `ellipse`, `frame`, `doc`, `swatch`, `imag
 ## Sync status release (116b683)
 
 Synced, sending, waiting and conflict states with a dot on the menu button. Checked in a browser against a stand-in server as editor and viewer, and the sync window measured at 390 and 1280. No storage key, file format or protocol change. Not checked: the live Pages site, N3twork home navigation, note transfer from the dashboard, a real iPhone, or desktop.
+
+## One N3twork client
+
+This repository is again the only source for Tabl3. It now includes the N3twork desktop's copy changes (host bridge for the desktop app, pairing through /n3twork/ when a N3twork computer serves the page, board marks, save-status icon, wordmarks) alongside roles, device management and .not3 import. On github.io pages pairing stays in the board's own N3twork window. Checked in a browser with a stand-in server as editor and viewer; the window measured at 390 and 1280 on a github.io and a N3twork address. Not checked: the live site, a real iPhone, the desktop app.

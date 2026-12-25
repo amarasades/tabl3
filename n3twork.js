@@ -8,23 +8,95 @@ window.createN3twork = function(adapter) {
   const mark=state=>{const b=get('menub');if(b?.dataset){if(state)b.dataset.sync=state;else delete b.dataset.sync}};
   dialog.addEventListener?.('close',()=>{conflicts=0});
   try{session=JSON.parse(localStorage.getItem(key))}catch{}
+  const web=location.protocol==='https:'&&location.pathname.startsWith('/tabl3/')&&!location.hostname.endsWith('.github.io')&&!window.tabl3Host;
+  const deviceKey='n3twork:device';
+  function linked(){
+    try{
+      const data=JSON.parse(localStorage.getItem(deviceKey));
+      if(data?.id&&data.tabl3)return {url:location.origin,device:data.id};
+    }catch{}
+    return null;
+  }
+  if(web){
+    session=linked()||session;
+    addEventListener('storage',e=>{
+      if(e.key!==deviceKey&&e.key!==key&&e.key!==null)return;
+      session=linked()||null;
+      report(session?'Connected to N3twork':'Sync off');if(session)void sync();
+    });
+  }
+  const host=window.tabl3Host&&window.chrome?.webview;
+  const localUrl='n3twork://this-pc';
+  const replies=new Map();
+  let nextId=0;
+  if(host){
+    host.addEventListener('message',({data})=>replies.get(data?.boardReply)?.(data));
+    let checking=false;
+    const discover=async()=>{
+      if(session||checking||localStorage.getItem('tabl3:manualDisconnect')||!adapter.ready()||dialog.open)return;
+      checking=true;
+      try{
+        const res=await hostRequest('/agent/status',{});
+        if(!res.ok||!(await res.json()).tabl3||session||dialog.open||!adapter.ready())return;
+        const client={url:localUrl,token:crypto.randomUUID()};
+        localStorage.setItem(key,JSON.stringify(client));
+        session=client;report('Connected to N3twork');await sync();
+      }catch{}finally{checking=false}
+    };
+    setInterval(discover,4500);
+    const connect=document.createElement('button');
+    connect.id='localConnect';
+    connect.textContent='Use N3twork on this PC';
+    get('netSetup').prepend(connect);
+    connect.onclick=async()=>{
+      if(!adapter.ready())return report('Finish editing and use app storage first.');
+      if(!confirm('Sync all boards in Tabl3 with the N3twork library on this PC? Paired devices can access them.'))return;
+      connect.disabled=true;
+      try{
+        const client={url:localUrl,token:crypto.randomUUID()};
+        await request(client,'/boards');
+        localStorage.setItem(key,JSON.stringify(client));
+        session=client;report('Connecting…');await sync();
+      }catch(e){report('Open N3twork on this PC and try again.')}
+      finally{connect.disabled=false}
+    };
+  }
+  function hostRequest(route,options){
+    if(!host)throw new TypeError('Local host unavailable');
+    return new Promise((resolve,reject)=>{
+      const id=++nextId;
+      const timer=setTimeout(()=>{replies.delete(id);reject(new TypeError('Host unavailable'))},15000);
+      replies.set(id,({status,body})=>{
+        clearTimeout(timer);replies.delete(id);
+        if(!status)reject(new TypeError('Host unavailable'));
+        else resolve(new Response(body,{status}));
+      });
+      host.postMessage({id,route,body:options.body,revision:options.headers?.['If-Match']});
+    });
+  }
+  const files=document.createElement('button');
+  files.textContent='Open';files.hidden=true;
+  if(web)files.setAttribute('aria-label','Open N3twork');
+  files.onclick=()=>window.open('/n3twork/','_blank','noopener');
+  if(web)get('netNow').after(files);
   function report(text){
     if(controls){
       controls.hidden=access?.role!=='admin';
       if(controls.hidden){controls.open=false;controls.querySelector('div').replaceChildren();controls.querySelector('p').textContent=''}
     }
-    get('netStatus').textContent=[access?.role,text].filter(Boolean).join(' · ');
+    files.hidden=!web;
+    get('netStatus').textContent=[access?.role&&access.role[0].toUpperCase()+access.role.slice(1),text].filter(Boolean).join(' · ');
     get('netOpen').textContent=session?'N3twork · '+text:'Connect N3twork';
-    get('netSetup').hidden=!!session;
-    get('netStop').hidden=!session;
+    get('netSetup').hidden=web||!!session;
+    get('netStop').hidden=web||!session;
     adapter.status?.({paired:!!session,url:session?.url,text,access});
     get('netNow').hidden=!session;
-    get('netHost').textContent=session?.url||'';
+    get('netHost').textContent=session?.url===localUrl?'This PC · N3twork library':session?.url||'';
   }
   async function request(client,path,options={}){
-    const headers=client.token?{Authorization:'Bearer '+client.token}:{};
-    const response=await fetch(client.url+path,{...options,headers:{...headers,...options.headers},
-      mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
+    const headers=client.device?{'X-N3-Device':client.device}:client.token?{Authorization:'Bearer '+client.token}:{};
+    const response=client.url===localUrl?await hostRequest(path,options):await fetch(client.url+path,{...options,headers:{...headers,...options.headers},
+      mode:'cors',credentials:client.device?'same-origin':'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
       signal:AbortSignal.timeout(15000)});
     if(response.status===401){
       if(session===client)access=null;
@@ -61,6 +133,7 @@ window.createN3twork = function(adapter) {
   }
   get('netOpen').onclick=()=>{adapter.hideMenu();dialog.showModal()};
   get('netStop').onclick=()=>{
+    if(session?.url===localUrl)localStorage.setItem('tabl3:manualDisconnect','yes');
     access=null;session=null;localStorage.removeItem(key);mark('');
     report('Disconnected. Local copies remain. Revoke this device on the laptop.');
   };
@@ -110,7 +183,7 @@ window.createN3twork = function(adapter) {
     return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
   }
   function active(client){
-    return client===session&&adapter.ready()&&JSON.parse(localStorage.getItem(key))?.token===client.token;
+    return client===session&&adapter.ready()&&(client.device?linked()?.device===client.device:JSON.parse(localStorage.getItem(key))?.token===client.token);
   }
   async function reconcile(client,id,remote){
     if(!idOK(id))throw Error('Unsupported board ID');
@@ -155,7 +228,7 @@ window.createN3twork = function(adapter) {
   }
   async function sync(){
     const client=session;
-    if(!client||busy||document.hidden)return;
+    if(!client||busy||document.hidden&&client.url!==localUrl)return;
     if(!adapter.ready()){report('Paused · finish editing or switch to browser storage');return}
     busy=true;
     try{
@@ -204,7 +277,7 @@ window.createN3twork = function(adapter) {
     finally{busy=false}
   }
   get('netNow').onclick=sync;
-  report(session?'Waiting to sync':'');
+  report(session?'Waiting to sync':web?'Pair this browser or enable board sync in N3twork.':'');
   setInterval(sync,4000);
   addEventListener('online',sync);
   document.addEventListener('visibilitychange',sync);

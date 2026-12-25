@@ -66,15 +66,16 @@ border-radius:var(--r-panel);box-shadow:var(--lift);font-size:var(--text-dense);
 mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude}
 #top,#tools,#ctx{border-radius:var(--r-pill);min-height:var(--h-bar)}
 #menu{background:var(--bg)}
-:where(#menub){position:relative}
 #menub[data-sync]::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;border:2px solid var(--ink);box-sizing:border-box}
 #menub[data-sync=conflict]::after{background:var(--ink)}
+:where(#menub){position:relative}
 #help{background:var(--glass-solid);max-height:calc(100dvh - 110px);overflow:auto;bottom:84px}
 #tools,#ctx{max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px var(--sheen),var(--lift)}
 #ctx>*{flex-shrink:0}
 #zoomv:hover,#dlg button:hover{background:var(--well-hover)}
 #top{left:12px;top:12px;max-width:calc(100vw - 24px);padding:var(--space-1) var(--space-2) var(--space-1) var(--space-6);min-height:var(--h-lg)}
-#logo{font:var(--weight-bold) var(--text-xl)/1 var(--font);letter-spacing:-.02em;padding-right:6px}
+@font-face{font-family:"Tabl3 Wordmark";src:url(wordmark.woff2) format("woff2");font-weight:650;font-display:swap}
+#logo{font:650 var(--text-xl)/1 "Tabl3 Wordmark",var(--font);font-synthesis:none;letter-spacing:-.02em;padding-right:6px}
 
 #bname{border:0;background:transparent;color:var(--ink);font:500 var(--text) var(--font);width:12em;padding:8px;border-radius:var(--r-pill)}
 #bname:hover{background:var(--well-hover)}
@@ -154,7 +155,15 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 #portals button{overflow-wrap:anywhere}
 #portals [data-remove]{color:var(--bad)}
 #returnBoard{position:fixed;left:var(--space-5);top:72px;background:var(--surface);box-shadow:var(--lift);height:var(--h-bar);padding:0 var(--space-6);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.it[data-mark]::after{content:attr(data-mark);position:absolute;right:0;top:0;background:var(--primary);color:var(--on-primary);font:var(--weight-semibold) var(--text)/1 var(--font);padding:var(--space-3);border-radius:var(--r-md);pointer-events:none;transform-origin:top right;transform:scale(clamp(.35,var(--iz),2))}
+.it.isPortal::before{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;border:1.5px solid color-mix(in srgb,var(--ink) 32%,transparent);box-shadow:inset 0 0 0 2px var(--glass),0 0 0 1px var(--sheen)}
+.it.isPortal.swatch::before{inset:0;z-index:1}
+.it .boardMark{position:absolute;pointer-events:none;display:grid;place-items:center;top:0;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--surface) 60%,transparent);box-shadow:inset 0 0 0 1px var(--sheen),0 1px 5px #0001;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink-2);z-index:2}
+.it .boardMark svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.it .gateMark{left:50%;transform:translate(-50%,-50%) scale(clamp(.35,var(--iz),2))}
+.it .lockMark{right:0;opacity:.72;transform-origin:top right;transform:scale(clamp(.35,var(--iz),2))}
+.it .lockMark svg{width:14px;height:14px}
+.it.swatch .gateMark{transform-origin:top;transform:translateX(-50%) scale(clamp(.35,var(--iz),2))}
+.it.ellipse .lockMark{top:12%;right:12%}
 #ctx [data-c=enter]{background:var(--primary);color:var(--on-primary);height:var(--h-lg);padding:0 var(--space-5);max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #incomingNote h2{margin:0;font-size:var(--text-xl)}
 #incomingTitle{overflow-wrap:anywhere;max-height:6em;overflow:auto}
@@ -163,9 +172,43 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 #incomingNote form{margin:0}
 #network input{display:block;width:100%;margin:var(--space-3) 0 var(--space-5);background:var(--well);border:none;border-radius:var(--r-md);padding:var(--space-5);color:inherit;font-size:16px}
 #network button{padding:var(--space-5);background:var(--well);margin:var(--space-1)}
-#network #netPair{background:var(--primary);color:var(--on-primary)}
-#network form{text-align:center}
+#network #localConnect,#network #netPair{background:var(--primary);color:var(--on-primary)}
+#network #netSetup button{display:block;margin-inline:auto;padding:var(--space-4) var(--space-6)}
 #netHost,#netStatus{overflow-wrap:anywhere}
+
+#network{box-sizing:border-box;max-height:85dvh;overflow:auto;overflow-wrap:anywhere}
+.netHead,.netActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#netTitle,.netHead form{margin:0}
+#network .netHead{display:grid;grid-template-columns:44px 1fr 44px;margin:-8px -8px 8px;align-items:center}
+@font-face{font-family:"N3twork Wordmark";src:url(network-wordmark.woff2) format("woff2");font-weight:700;font-display:swap}
+#network #netTitle{grid-column:2;text-align:center;font:700 18px/1 "N3twork Wordmark",var(--font);letter-spacing:-.04em;font-synthesis:none;outline:none}
+#network #netDismiss{width:44px;height:44px;display:grid;place-items:center;padding:0;margin:0;background:transparent}
+#network #netDismiss svg{width:16px;height:16px}
+@media(hover:hover){#network #netDismiss:hover{background:var(--well);border:6px solid transparent;background-clip:padding-box}}
+#network :is(#netHost,#netStatus){text-align:center;text-wrap:balance;font-size:13px;margin:6px 0}
+#network :is(#netHost,#netStatus):empty{display:none}
+#network .netActions{margin-top:12px}
+#network .netActions{justify-content:center;gap:8px}
+#network .netActions button{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 1 112px;min-width:0;height:32px;min-height:32px;margin:6px 0;padding:0 12px;border-radius:999px;font:550 13px/16px var(--font);white-space:nowrap}
+#network .netActions button[hidden]{display:none}
+#network .netActions button::after{content:"";position:absolute;inset:-6px 0}
+#network .netActions button[aria-label="Open N3twork"]{background:var(--ink);color:var(--surface)}
+#network #netNow{background:var(--well);color:var(--ink)}
+#netHost{font-size:.875rem;opacity:.8}
+
+@media(min-width:621px) and (pointer:fine){
+ #top{right:12px}
+ #menub{margin-left:auto}
+ #menu{left:auto;right:12px}
+
+
+}
+#status{position:relative;line-height:0;flex:none;color:var(--ink)}
+#status:after{content:"";position:absolute;bottom:-2px;right:5px;width:9px;height:9px;border-radius:50%;background:#999;box-shadow:0 0 0 2px var(--bg)}
+#status[data-save=ok]:after{background:#21af65}
+#status[data-save=busy]:after{background:#e8ab17}
+#status[data-save=error]:after{background:#eb4545}
+@media(min-width:700px){#top #status{display:inline-block}}
 </style>
 </head>
 <body>
@@ -176,9 +219,9 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 <div class="pnl" id="top">
   <span id="logo">Tabl3</span>
   <input id="bname" aria-label="Board name" value="" spellcheck="false" autocomplete="off">
-  <button class="ib" id="menub" title="Boards" aria-label="Boards"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+
   <span class="sep"></span>
-  <span id="status">Loading…</span>
+  <span id="status" role="status" aria-label="Loading"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v6h9V3M7 21v-8h10v8M13 5v2"/></svg></span>
   <button class="ib" id="undob" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ib" id="redob" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <span class="sep"></span>
@@ -187,6 +230,7 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
   <button class="ib" id="zinb" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
   <button class="ib" id="fitb" title="Fit board (Shift+1)" aria-label="Fit board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
   <button class="ib" id="helpb" title="Shortcuts" aria-label="Shortcuts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/></svg></button>
+  <button class="ib" id="menub" title="Boards" aria-label="Boards"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 
 <div class="pnl" id="tools" role="toolbar" aria-label="Tools">
@@ -238,7 +282,7 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
   <form method="dialog"><button>Cancel</button></form>
 </dialog>
 <dialog id="network" aria-labelledby="netTitle">
-<h2 id="netTitle">N3twork</h2>
+<div class="netHead"><h2 id="netTitle" tabindex="-1" autofocus>N3twork</h2><form method="dialog"><button id="netDismiss" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></form></div>
 <p id="netHost"></p><p id="netStatus" role="status"></p>
 <div id="netSetup">
 <p>Viewers download boards. Editors and admins sync this browser’s boards. Admins can also manage devices.</p>
@@ -246,8 +290,8 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 <label>Invitation<input id="netCode" type="password" autocomplete="off" spellcheck="false"></label>
 <button id="netPair">Pair and sync</button>
 </div>
-<button id="netNow" hidden>Sync now</button><button id="netStop" hidden>Disconnect</button>
-<form method="dialog"><button>Close</button></form>
+<div class="netActions"><button id="netNow" hidden>Sync now</button><button id="netStop" hidden>Disconnect</button></div>
+
 </dialog>
 <dialog id="portals" aria-labelledby="portalTitle"><h2 id="portalTitle">Portals</h2>
 <div id="destinations"></div><form method="dialog"><button class="mb">Cancel</button></form></dialog>
@@ -287,9 +331,15 @@ const Store={mode:null,db:null,assets:null,dir:null,unsubB:null,unsubO:null,q:{}
 const LS='tabl3:v1';
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS))||{boards:{},objs:{}}}catch(e){return {boards:{},objs:{}}}}
 let storageFull=false;
-function lsSet(d){try{localStorage.setItem(LS,JSON.stringify(d));storageFull=false;return true}catch(e){storageFull=true;toast('This browser could not save. Storage may be full: open a folder instead.')}}
+function lsSet(d){try{localStorage.setItem(LS,JSON.stringify(d));storageFull=false;failedWrites.delete("browser");status(where());return true}catch(e){storageFull=true;failedWrites.add("browser");status("Could not save");toast('This browser could not save. Storage may be full: open a folder instead.')}}
 function prefs(p){try{const k='tabl3:prefs',o=JSON.parse(localStorage.getItem(k)||'{}');if(p){Object.assign(o,p);localStorage.setItem(k,JSON.stringify(o))}return o}catch(e){return {}}}
-function status(t){$('status').textContent=t}
+const failedWrites=new Set();
+function status(t){
+ const el=$('status');
+ if(failedWrites.size)t='Could not save changes';
+ el.title=t;el.setAttribute('aria-label',t);
+ el.dataset.save=/could not|unavailable|reach/i.test(t)?'error':/^Saved/.test(t)?'ok':t?'busy':'idle';
+}
 let pending=0;
 const where=()=>({db:'Saved',folder:'Saved to '+(Store.dir?.name||'folder'),browser:'Saved in this browser'}[Store.mode]||'');
 function setPending(d){pending=Math.max(0,pending+d);status(pending>0?'Saving…':where())}
@@ -367,8 +417,8 @@ function writeFolderSoon(){
     try{
       const fh=await dir.getFileHandle(fileName(id),{create:true});
       const w=await fh.createWritable();await w.write(data);await w.close();
-      lastMod[id]=(await fh.getFile()).lastModified;
-    }catch(e){toast('Couldn’t save the file: '+(e?.message||e))}
+      lastMod[id]=(await fh.getFile()).lastModified;failedWrites.delete("file:"+id);
+    }catch(e){failedWrites.add('file:'+id);toast('Couldn’t save the file: '+(e?.message||e))}
     setPending(-1);
   },500));
 }
@@ -426,9 +476,9 @@ function queue(k,val){Store.q[k]=val;flush(k)}
 async function flush(k){
   if(Store.busy[k]||Store.q[k]===undefined)return;
   const val=Store.q[k];delete Store.q[k];Store.busy[k]=1;setPending(1);
-  try{const ref=Store.db.doc('boards/'+bid+'/objs/'+k);if(val===null)await ref.delete();else await ref.set(val)}
+  try{const ref=Store.db.doc('boards/'+bid+'/objs/'+k);if(val===null)await ref.delete();else await ref.set(val);failedWrites.delete("db:"+k)}
   catch(e){
-    if(e?.code==='quota_exceeded')toast('Storage is full. Delete some items or boards.');
+    failedWrites.add('db:'+k);if(e?.code==='quota_exceeded')toast('Storage is full. Delete some items or boards.');
     else if(e?.code==='invalid_argument')toast('You can view this board but not change it.');
     else toast('A change didn’t save ('+(e?.code||'error')+'). It will retry with your next edit.');
   }
@@ -446,7 +496,7 @@ function persist(){
   else if(Store.mode==='browser'){const d=lsGet();d.boards=boards;d.objs[bid]=objs;lsSet(d)}
   else{clearTimeout(touchT);touchT=setTimeout(()=>saveBoard(bid),1500)}
 }
-let touchT=0;
+let touchT=0,nameSaving=false;
 async function saveBoard(id){
   if(Store.mode==='db'){try{await Store.db.doc('boards/'+id).set({...boards[id]})}catch(e){toast('Board name didn’t save ('+(e?.code||'error')+')')}}
   else if(Store.mode==='folder'){if(id===bid)writeFolderSoon();else{try{const fh=await Store.dir.getFileHandle(fileName(id),{create:true});const w=await fh.createWritable();await w.write(JSON.stringify({...toFile(id),items:[]},null,1));await w.close()}catch(e){toast('Couldn’t create the file: '+(e?.message||e))}}}
@@ -593,8 +643,18 @@ function build(el,o){
 }
 function update(el,o){
   const s=el.style;
-  const mark=(o.portal?'◎':'')+(o.locked?'🔒':'');
-  if(mark)el.dataset.mark=mark;else delete el.dataset.mark;
+  el.classList.toggle('isPortal',!!o.portal);
+  for(const [cls,icon,visible] of [['gateMark','portal',o.portal],['lockMark','lock',o.locked]]){
+    const badge=el.querySelector(':scope > .'+cls);
+    if(!visible){badge?.remove();continue}
+    if(!badge){
+      const node=document.createElement('span');
+      node.className='boardMark '+cls;
+      node.setAttribute('aria-hidden','true');
+      node.innerHTML='<svg viewBox="0 0 24 24">'+IC[icon]+'</svg>';
+      el.append(node);
+    }
+  }
   s.transform=`translate(${o.x}px,${o.y}px)`;s.width=o.w+'px';
   s.height=o.type==='text'?'auto':o.h+'px';
   el.classList.toggle('hl',sel.has(o.id)&&sel.size>1);
@@ -680,9 +740,9 @@ function choosePortal(item){
   dialog.showModal();
 }
 const IC={
-  portal:'<ellipse cx="12" cy="12" rx="8" ry="10"/><ellipse cx="12" cy="12" rx="4" ry="7"/>',
+  portal:'<circle cx="12" cy="12" r="10"/><g stroke-width="1.5"><path transform="rotate(0 12 12)" d="M12 2L12.379 2.070L12.752 2.154L13.120 2.252L13.481 2.363L13.836 2.488L14.183 2.626L14.522 2.776L14.853 2.938L15.175 3.113L15.488 3.298L15.792 3.494L16.086 3.701L16.369 3.918L16.642 4.144L16.905 4.379L17.156 4.623L17.396 4.875L17.624 5.134L17.840 5.400L18.044 5.673L18.236 5.951L18.415 6.235L18.582 6.524L18.737 6.817L18.878 7.114L19.007 7.413L19.124 7.716L19.227 8.021L19.318 8.327L19.395 8.635L19.460 8.943L19.513 9.251L19.553 9.558L19.580 9.865L19.595 10.170L19.598 10.473L19.589 10.774L19.568 11.072L19.536 11.366L19.492 11.657L19.437 11.943L19.372 12.225L19.295 12.501L19.209 12.772L19.112 13.037L19.006 13.296L18.891 13.549L18.766 13.794L18.633 14.032L18.492 14.263L18.343 14.486L18.186 14.701L18.022 14.908L17.852 15.106L17.675 15.295L17.493 15.476L17.305 15.647L17.112 15.809L16.914 15.962L16.712 16.106L16.507 16.239L16.298 16.364L16.087 16.478L15.873 16.583L15.657 16.678L15.439 16.763L15.220 16.839L15.001 16.905L14.781 16.961L14.562 17.008L14.343 17.045L14.125 17.073L13.908 17.092L13.693 17.102L13.479 17.102L13.269 17.094L13.061 17.078L12.856 17.053L12.655 17.020L12.457 16.979L12.264 16.930L12.075 16.874L11.890 16.811L11.711 16.741L11.537 16.665L11.368 16.582L11.204 16.493L11.047 16.398L10.896 16.298L10.750 16.193L10.612 16.083L10.479 15.969L10.354 15.850L10.235 15.728L10.123 15.603L10.018 15.474L9.920 15.343L9.829 15.210L9.745 15.074L9.669 14.937L9.599 14.799L9.537 14.659L9.481 14.519L9.433 14.379L9.391 14.239L9.357 14.099L9.329 13.960L9.308 13.821L9.294 13.684L9.286 13.549L9.284 13.416L9.289 13.284L9.299 13.155L9.316 13.029L9.337 12.906L9.365 12.786L9.397 12.669L9.435 12.557L9.477 12.447L9.524 12.342L9.574 12.242L9.629 12.145L9.688 12.053L9.750 11.966L9.816 11.884L9.884 11.806L9.955 11.734L10.028 11.666L10.103 11.604L10.180 11.547L10.259 11.496L10.339 11.449L10.420 11.408L10.501 11.373L10.583 11.342L10.664 11.317L10.746 11.297L10.827 11.283L10.907 11.273L10.986 11.269L11.064 11.269L11.141 11.274L11.215 11.284L11.287 11.298L11.358 11.317L11.425 11.340L11.490 11.368L11.552 11.399L11.610 11.434L11.666 11.472L11.717 11.514L11.765 11.558L11.810 11.606L11.850 11.656L11.886 11.709L11.918 11.764L11.945 11.821L11.968 11.879L11.986 11.939L12.000 12.000"/><path transform="rotate(120 12 12)" d="M12 2L12.379 2.070L12.752 2.154L13.120 2.252L13.481 2.363L13.836 2.488L14.183 2.626L14.522 2.776L14.853 2.938L15.175 3.113L15.488 3.298L15.792 3.494L16.086 3.701L16.369 3.918L16.642 4.144L16.905 4.379L17.156 4.623L17.396 4.875L17.624 5.134L17.840 5.400L18.044 5.673L18.236 5.951L18.415 6.235L18.582 6.524L18.737 6.817L18.878 7.114L19.007 7.413L19.124 7.716L19.227 8.021L19.318 8.327L19.395 8.635L19.460 8.943L19.513 9.251L19.553 9.558L19.580 9.865L19.595 10.170L19.598 10.473L19.589 10.774L19.568 11.072L19.536 11.366L19.492 11.657L19.437 11.943L19.372 12.225L19.295 12.501L19.209 12.772L19.112 13.037L19.006 13.296L18.891 13.549L18.766 13.794L18.633 14.032L18.492 14.263L18.343 14.486L18.186 14.701L18.022 14.908L17.852 15.106L17.675 15.295L17.493 15.476L17.305 15.647L17.112 15.809L16.914 15.962L16.712 16.106L16.507 16.239L16.298 16.364L16.087 16.478L15.873 16.583L15.657 16.678L15.439 16.763L15.220 16.839L15.001 16.905L14.781 16.961L14.562 17.008L14.343 17.045L14.125 17.073L13.908 17.092L13.693 17.102L13.479 17.102L13.269 17.094L13.061 17.078L12.856 17.053L12.655 17.020L12.457 16.979L12.264 16.930L12.075 16.874L11.890 16.811L11.711 16.741L11.537 16.665L11.368 16.582L11.204 16.493L11.047 16.398L10.896 16.298L10.750 16.193L10.612 16.083L10.479 15.969L10.354 15.850L10.235 15.728L10.123 15.603L10.018 15.474L9.920 15.343L9.829 15.210L9.745 15.074L9.669 14.937L9.599 14.799L9.537 14.659L9.481 14.519L9.433 14.379L9.391 14.239L9.357 14.099L9.329 13.960L9.308 13.821L9.294 13.684L9.286 13.549L9.284 13.416L9.289 13.284L9.299 13.155L9.316 13.029L9.337 12.906L9.365 12.786L9.397 12.669L9.435 12.557L9.477 12.447L9.524 12.342L9.574 12.242L9.629 12.145L9.688 12.053L9.750 11.966L9.816 11.884L9.884 11.806L9.955 11.734L10.028 11.666L10.103 11.604L10.180 11.547L10.259 11.496L10.339 11.449L10.420 11.408L10.501 11.373L10.583 11.342L10.664 11.317L10.746 11.297L10.827 11.283L10.907 11.273L10.986 11.269L11.064 11.269L11.141 11.274L11.215 11.284L11.287 11.298L11.358 11.317L11.425 11.340L11.490 11.368L11.552 11.399L11.610 11.434L11.666 11.472L11.717 11.514L11.765 11.558L11.810 11.606L11.850 11.656L11.886 11.709L11.918 11.764L11.945 11.821L11.968 11.879L11.986 11.939L12.000 12.000"/><path transform="rotate(240 12 12)" d="M12 2L12.379 2.070L12.752 2.154L13.120 2.252L13.481 2.363L13.836 2.488L14.183 2.626L14.522 2.776L14.853 2.938L15.175 3.113L15.488 3.298L15.792 3.494L16.086 3.701L16.369 3.918L16.642 4.144L16.905 4.379L17.156 4.623L17.396 4.875L17.624 5.134L17.840 5.400L18.044 5.673L18.236 5.951L18.415 6.235L18.582 6.524L18.737 6.817L18.878 7.114L19.007 7.413L19.124 7.716L19.227 8.021L19.318 8.327L19.395 8.635L19.460 8.943L19.513 9.251L19.553 9.558L19.580 9.865L19.595 10.170L19.598 10.473L19.589 10.774L19.568 11.072L19.536 11.366L19.492 11.657L19.437 11.943L19.372 12.225L19.295 12.501L19.209 12.772L19.112 13.037L19.006 13.296L18.891 13.549L18.766 13.794L18.633 14.032L18.492 14.263L18.343 14.486L18.186 14.701L18.022 14.908L17.852 15.106L17.675 15.295L17.493 15.476L17.305 15.647L17.112 15.809L16.914 15.962L16.712 16.106L16.507 16.239L16.298 16.364L16.087 16.478L15.873 16.583L15.657 16.678L15.439 16.763L15.220 16.839L15.001 16.905L14.781 16.961L14.562 17.008L14.343 17.045L14.125 17.073L13.908 17.092L13.693 17.102L13.479 17.102L13.269 17.094L13.061 17.078L12.856 17.053L12.655 17.020L12.457 16.979L12.264 16.930L12.075 16.874L11.890 16.811L11.711 16.741L11.537 16.665L11.368 16.582L11.204 16.493L11.047 16.398L10.896 16.298L10.750 16.193L10.612 16.083L10.479 15.969L10.354 15.850L10.235 15.728L10.123 15.603L10.018 15.474L9.920 15.343L9.829 15.210L9.745 15.074L9.669 14.937L9.599 14.799L9.537 14.659L9.481 14.519L9.433 14.379L9.391 14.239L9.357 14.099L9.329 13.960L9.308 13.821L9.294 13.684L9.286 13.549L9.284 13.416L9.289 13.284L9.299 13.155L9.316 13.029L9.337 12.906L9.365 12.786L9.397 12.669L9.435 12.557L9.477 12.447L9.524 12.342L9.574 12.242L9.629 12.145L9.688 12.053L9.750 11.966L9.816 11.884L9.884 11.806L9.955 11.734L10.028 11.666L10.103 11.604L10.180 11.547L10.259 11.496L10.339 11.449L10.420 11.408L10.501 11.373L10.583 11.342L10.664 11.317L10.746 11.297L10.827 11.283L10.907 11.273L10.986 11.269L11.064 11.269L11.141 11.274L11.215 11.284L11.287 11.298L11.358 11.317L11.425 11.340L11.490 11.368L11.552 11.399L11.610 11.434L11.666 11.472L11.717 11.514L11.765 11.558L11.810 11.606L11.850 11.656L11.886 11.709L11.918 11.764L11.945 11.821L11.968 11.879L11.986 11.939L12.000 12.000"/></g>',
   lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
-  unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/>',
+  unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0"/>',
   del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',big:'<path d="M4 18 9 6l5 12M6 14h6M17 8v8M14 11l3-3 3 3"/>',small:'<path d="M4 18 9 6l5 12M6 14h6M17 8v8M14 13l3 3 3-3"/>'
 };
@@ -703,12 +763,13 @@ function buildCtx(){
       if(item.portal&&Object.hasOwn(boards,item.portal))h+='<button data-c="enter">Enter · '+esc(boards[item.portal].name||'Untitled')+'</button>';
       h+=ib('portal','Portal to…','portal');
     }
-    if(!types.has('link'))h+=locked?ib('lock','Unlock position','unlock'):ib('lock','Lock position','lock');
+    if(!types.has('link'))h+=ib('lock',locked?'Locked · Click to unlock':'Unlocked · Click to lock',locked?'lock':'unlock');
     if(types.size===1&&types.has('swatch'))h+=`<label class="ib" title="Pick colour" style="position:relative"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1-.8-1.3-.8-2.2 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><input type="color" id="swpick" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#1240e0'}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="sep"></span>`;
     else if(!types.has('image'))h+=pal.map(c=>`<button class="sw" data-col="${c}" aria-pressed="${c===cur}" title="Colour" aria-label="Colour ${c==='ink'?'ink':c}" style="background:${col(c)}"></button>`).join('')+'<span class="sep"></span>';
     if(types.has('text')||types.has('sticky'))h+=ib('big','Bigger text','big')+ib('small','Smaller text','small');
     h+=ib('up','Bring to front','up')+ib('down','Send to back','down')+ib('dup','Duplicate (Ctrl+D)','dup')+ib('del','Delete','del');
     ctx.innerHTML=h;ctx.scrollLeft=0;
+    ctx.querySelector('[data-c=lock]')?.setAttribute('aria-pressed',locked?'true':ids.some(k=>objs[k].locked)?'mixed':'false');
   }
   ctx.style.display='flex';placeCtx();
 }
@@ -1076,7 +1137,7 @@ $('menub').onclick=e=>{e.stopPropagation();$('help').style.display='none';menu.s
 $('firstb').onclick=newBoard;
 $('not3f').onchange=e=>{addNot3Files([...e.target.files]);e.target.value='';hideMenu()};
 $('impf').onchange=e=>{importFiles([...e.target.files]);e.target.value='';hideMenu()};
-$('bname').addEventListener('input',e=>{if(!bid)return;boards[bid].name=e.target.value.slice(0,120);clearTimeout(touchT);touchT=setTimeout(()=>{saveBoard(bid);renderMenu()},700)});
+$('bname').addEventListener('input',e=>{if(!bid)return;boards[bid].name=e.target.value.slice(0,120);clearTimeout(touchT);nameSaving=true;touchT=setTimeout(async()=>{try{await saveBoard(bid);renderMenu()}finally{nameSaving=false}},700)});
 $('bname').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape')e.target.blur()});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==bid&&boards[h])openBoard(h)});
 
@@ -1091,7 +1152,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#items',Object.values(objs
 
 const net=window.createN3twork?.({
   load:lsGet,hideMenu,
-  ready:()=>Store.mode==='browser'&&!storageFull&&!drag&&!editing&&document.activeElement!==$('bname')&&
+  ready:()=>Store.mode==='browser'&&!nameSaving&&!storageFull&&!drag&&!editing&&document.activeElement!==$('bname')&&
     !$('incomingNote').open&&!$('portals').open&&$('dlg').style.display!=='grid',
   save(d,id,copy){
     if(!lsSet(d))throw Error('Storage full · export your work');
