@@ -182,6 +182,40 @@ window.createN3twork = function(adapter) {
     const digest=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
   }
+  // Two people changed one board. Merge card by card against the version both started from.
+  const content=['type','text','src','file','pts','from','to','title','url','portal','name'];
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  function mergeItem(base,mine,theirs){
+    const out={...theirs};let clash=false;
+    for(const k of new Set([...Object.keys(mine),...Object.keys(theirs),...Object.keys(base)])){
+      if(same(mine[k],theirs[k])||same(mine[k],base[k]))continue;
+      if(same(theirs[k],base[k])){if(mine[k]===undefined)delete out[k];else out[k]=mine[k]}
+      // Both moved or recoloured it: theirs stands. Both rewrote it: keep both cards.
+      else if(content.includes(k))clash=true;
+    }
+    return {out,clash};
+  }
+  function merge(base,mine,theirs){
+    const map=b=>new Map(b.items.map(i=>[i.id,i])),was=map(base),ours=map(mine),them=map(theirs);
+    const items=[];let kept=0;
+    for(const id of new Set([...them.keys(),...ours.keys()])){
+      const b=was.get(id),m=ours.get(id),t=them.get(id);
+      if(same(m,t)){items.push(t);continue}
+      // Gone on one side: it stays gone only if the other side left it alone.
+      if(!m){if(!same(t,b))items.push(t);continue}
+      if(!t){if(!same(m,b))items.push(m);continue}
+      if(same(m,b)){items.push(t);continue}
+      if(same(t,b)){items.push(m);continue}
+      const {out,clash}=mergeItem(b||{},m,t);
+      if(!clash){items.push(out);continue}
+      kept++;
+      items.push(t);
+      items.push(m.type==='link'?m:{...m,id:'both-'+crypto.randomUUID().slice(0,18),x:m.x+28,y:m.y+28});
+    }
+    const ids=new Set(items.map(i=>i.id));
+    return {kept,board:{...theirs,name:mine.name===base.name?theirs.name:mine.name,updated:Date.now(),
+      items:items.filter(i=>i.type!=='link'||ids.has(i.from)&&ids.has(i.to))}};
+  }
   function active(client){
     return client===session&&adapter.ready()&&(client.device?linked()?.device===client.device:JSON.parse(localStorage.getItem(key))?.token===client.token);
   }
@@ -202,17 +236,28 @@ window.createN3twork = function(adapter) {
       if(!active(client))return;
       const d=adapter.load();
       if(JSON.stringify(snapshot(d,id))!==JSON.stringify(local))return;
-      let copy;
-      if(local&&hash!==nextHash&&known?.hash!==hash&&before.seeds?.[id]!==hash){
+      let copy,merged;
+      const edited=local&&hash!==nextHash&&known?.hash!==hash&&before.seeds?.[id]!==hash;
+      if(edited&&known){
+        let base;
+        try{base=await (await request(client,'/boards/'+id+'/'+known.rev)).json()}catch{}
+        if(!active(client))return;
+        if(base&&checked(base)&&await fingerprint(base)===known.hash){
+          merged=merge(base,local,incoming);
+          if(!active(client)||JSON.stringify(snapshot(adapter.load(),id))!==JSON.stringify(local))return;
+        }
+      }
+      if(edited&&!merged){
         copy='copy-'+crypto.randomUUID();
         d.boards[copy]={...d.boards[id],name:local.name+' (conflict copy)',updated:Date.now()};
         d.objs[copy]=d.objs[id];
       }
-      d.boards[id]={name:incoming.name,created:incoming.created,updated:incoming.updated};
-      d.objs[id]=Object.fromEntries(incoming.items.map(item=>[item.id,item]));
+      const result=merged?.board||incoming;
+      d.boards[id]={name:result.name,created:result.created,updated:result.updated};
+      d.objs[id]=Object.fromEntries(result.items.map(item=>[item.id,item]));
       (d.network??={})[id]={url:client.url,rev:remote.rev,hash:nextHash};
       if(copy)conflicts++;
-      adapter.save(d,hash!==nextHash?id:null,copy);
+      adapter.save(d,hash!==nextHash?id:null,copy,merged?.kept);
       return;
     }
     if(!local)return;
@@ -281,6 +326,32 @@ window.createN3twork = function(adapter) {
     }catch(e){if(client===session)showError(e)}
     finally{busy=false}
   }
+  // Who else is on the open board. Their changes are fetched as soon as they land.
+  const tab=crypto.randomUUID();let looking=false,quiet=0,company=false;
+  async function look(){
+    const client=session,id=adapter.board?.();
+    if(!client||!id||looking||!idOK(id)||document.hidden||quiet>Date.now()||!access||access.paused){if(!client||!id)adapter.peers?.([]);return}
+    looking=true;
+    try{
+      const at=adapter.cursor?.()||{};
+      const answer=await (await request(client,'/presence/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({tab,x:at.x,y:at.y})})).json();
+      if(!active(client)||adapter.board?.()!==id){adapter.peers?.([]);return}
+      const others=Array.isArray(answer.peers)?answer.peers:[];
+      company=others.length>0;adapter.peers?.(others);
+      const known=adapter.load().network?.[id];
+      if(access.role!=='viewer'&&!busy&&adapter.ready()&&known?.url===client.url){
+        const local=snapshot(adapter.load(),id);
+        if(local&&(answer.rev>known.rev||company&&known.hash!==await fingerprint(local))){
+          busy=true;
+          try{await reconcile(client,id,{id,rev:answer.rev})}finally{busy=false}
+        }
+      }
+    }catch{
+      // An older computer has no presence: ask again in a minute, and let ordinary sync carry on.
+      quiet=Date.now()+60000;adapter.peers?.([]);
+    }finally{looking=false}
+  }
+  setInterval(look,700);
   get('netNow').onclick=sync;
   report(session?'Waiting to sync':web?'Pair this browser or enable board sync in N3twork.':'');
   setInterval(sync,4000);
@@ -368,7 +439,7 @@ window.createN3twork = function(adapter) {
     controls=panel;
   }
   return {
-    sync,fingerprint,paired:()=>!!session,revision,upload,checked,snapshot,idOK,
+    sync,look,fingerprint,paired:()=>!!session,revision,upload,checked,snapshot,idOK,
     access:()=>access,
     listDevices:()=>manage('/devices'),
     invite:role=>manage('/invite','POST',role),

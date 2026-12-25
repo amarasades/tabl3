@@ -209,6 +209,10 @@ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-comp
 #status[data-save=busy]:after{background:#e8ab17}
 #status[data-save=error]:after{background:#eb4545}
 @media(min-width:700px){#top #status{display:inline-block}}
+#peers{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.peer{position:absolute;left:0;top:0;transition:transform .5s linear}
+.peer::before{content:"";position:absolute;width:12px;height:12px;background:var(--ink);clip-path:polygon(0 0,100% 42%,48% 55%,36% 100%)}
+.peer span{position:absolute;left:10px;top:13px;white-space:nowrap;font:600 11px/16px var(--font);padding:1px 7px;border-radius:8px;background:var(--ink);color:var(--surface)}
 </style>
 </head>
 <body>
@@ -615,7 +619,7 @@ function applyView(){
   world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`;
   world.style.setProperty('--iz',1/view.z);
   $('zoomv').textContent=Math.round(view.z*100)+'%';
-  placeCtx();
+  placeCtx();if(others&&others.length)placePeers();
 }
 let saveViewT=0;
 function viewChanged(){applyView();clearTimeout(saveViewT);saveViewT=setTimeout(()=>bid&&prefs({['v:'+bid]:view}),400)}
@@ -1150,22 +1154,47 @@ let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.style.dis
 /* ---------- export for Markdown copy ---------- */
 addEventListener('claude:export',e=>e.detail.setRows('#items',Object.values(objs).filter(o=>o.text).map(o=>({Kind:o.type,Text:o.text}))));
 
+// Other people's pointers on this board.
+var pointerAt=null,others=[];
+stage.addEventListener('pointermove',e=>{pointerAt=toW(e.clientX,e.clientY)});
+function showPeers(list){others=list;placePeers()}
+function placePeers(){
+  let layer=$('peers');
+  if(!layer){layer=document.createElement('div');layer.id='peers';layer.setAttribute('aria-hidden','true');document.body.append(layer)}
+  const have=new Map([...layer.children].map(el=>[el.dataset.key,el]));
+  for(const p of others){
+    if(p.x==null)continue;
+    let el=have.get(p.key);have.delete(p.key);
+    if(!el){el=document.createElement('div');el.className='peer';el.dataset.key=p.key;el.append(document.createElement('span'));layer.append(el)}
+    const at=toS(p.x,p.y);el.style.transform=`translate(${at.x}px,${at.y}px)`;el.firstChild.textContent=p.name;
+  }
+  for(const el of have.values())el.remove();
+}
 const net=window.createN3twork?.({
   load:lsGet,hideMenu,
   ready:()=>Store.mode==='browser'&&!nameSaving&&!storageFull&&!drag&&!editing&&document.activeElement!==$('bname')&&
     !$('incomingNote').open&&!$('portals').open&&$('dlg').style.display!=='grid',
-  save(d,id,copy){
+  board:()=>Store.mode==='browser'?bid:null,
+  cursor:()=>pointerAt,
+  peers:showPeers,
+  save(d,id,copy,kept){
     if(!lsSet(d))throw Error('Storage full · export your work');
     if(!id)return;
     boards=d.boards;
     if(id===bid){
-      objs=structuredClone(d.objs[id]);saved={};
+      const next=structuredClone(d.objs[id]);
+      // Someone else's changes go into the undo history too, so Undo only takes back your own.
+      const changed=Object.keys(next).filter(k=>JSON.stringify(next[k])!==saved[k]),removed=Object.keys(saved).filter(k=>!next[k]);
+      const patch=s=>{const o=JSON.parse(s);for(const k of changed)o[k]=next[k];for(const k of removed)delete o[k];return JSON.stringify(o)};
+      undo=undo.map(patch);redo=redo.map(patch);
+      objs=next;saved={};
       for(const k in objs)saved[k]=JSON.stringify(objs[k]);
-      undo=[];redo=[];cleanSel();ctxKey='';$('bname').value=boards[id].name;
+      cleanSel();ctxKey='';$('bname').value=boards[id].name;
       render();
     }else if(!bid)openBoard(id);
     renderMenu();
     if(copy)toast('Both versions saved. Find the conflict copy in Boards.');
+    else if(kept)toast('You both changed the same card. Both are on the board.');
   }
 });
 // Same-tab handoff from the sibling Not3 app. Never read note text from a URL.
