@@ -1,5 +1,5 @@
 // Tabl3 offline cache: the app shell loads without a connection; boards are fetched fresh when online.
-const CACHE='tabl3-v21';
+const CACHE='tabl3-v22';
 const SHELL=['./','index.html','n3twork.js','not3-file.js','design.html','DESIGN.md','boards/assets/Cad3t.svg','boards/assets/DJ3.svg','boards/assets/SC3NE.svg','boards/assets/nois3.svg','boards/assets/r3mesher.svg','boards/assets/tabl3.svg','tokens.css','geist.woff2','icon-180.png','manifest.webmanifest','icon-192.png','icon-512.png'];
 SHELL.push('wordmark.woff2','network-wordmark.woff2');
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});

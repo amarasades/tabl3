@@ -232,8 +232,12 @@ window.createN3twork = function(adapter) {
     if(!adapter.ready()){report('Paused · finish editing or switch to browser storage');return}
     busy=true;
     try{
+      // This computer's own window edits its library directly; there is no device role to ask for.
+      if(client.url===localUrl)access={role:'editor',paused:false};
+      else{
       const response=await fetch(client.url+'/me',{
-        headers:{Authorization:'Bearer '+client.token},credentials:'omit',cache:'no-store',
+        headers:client.device?{'X-N3-Device':client.device}:{Authorization:'Bearer '+client.token},
+        credentials:client.device?'same-origin':'omit',cache:'no-store',
         redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)
       });
       if(!active(client))return;
@@ -245,6 +249,7 @@ window.createN3twork = function(adapter) {
         if(!active(client))return;
         if(!['viewer','editor','admin'].includes(current.role)){access=null;throw Error('Unknown device role.')}
         access=current;
+      }
       }
       if(access.paused){mark('waiting');report('Board access paused.');return}
       const heads=await (await request(client,'/boards')).json();
