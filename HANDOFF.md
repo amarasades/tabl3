@@ -55,3 +55,7 @@ Item types: `sticky`, `text`, `rect`, `ellipse`, `frame`, `doc`, `swatch`, `imag
 - Not yet tested by hand on a real phone or with a real folder in Chrome on Windows. Do that first.
 - Known gaps: no snapping or alignment guides, no multi-select resize, arrows are straight only, no comments, no real-time collaboration on the website (the claude.ai copy has shared storage), no export to PNG/SVG.
 - Suggested next steps are in `ROADMAP.md` ("Next"). Ask Amara which ones first; she cares most about features that help design the suite (artboards, design-system cards, links between boards, screenshots from SC3NE/R3nder).
+
+## Sync status release (116b683)
+
+Synced, sending, waiting and conflict states with a dot on the menu button. Checked in a browser against a stand-in server as editor and viewer, and the sync window measured at 390 and 1280. No storage key, file format or protocol change. Not checked: the live Pages site, N3twork home navigation, note transfer from the dashboard, a real iPhone, or desktop.
