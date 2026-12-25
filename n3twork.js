@@ -3,7 +3,10 @@ window.createN3twork = function(adapter) {
   const key='tabl3:n3twork';
   const get=id=>document.getElementById(id);
   const dialog=get('network');
-  let session, access=null, controls=null, busy=false;
+  let session, access=null, controls=null, busy=false, conflicts=0;
+  // The dot on the menu button: nothing when synced, a ring when waiting, filled for a conflict.
+  const mark=state=>{const b=get('menub');if(b?.dataset){if(state)b.dataset.sync=state;else delete b.dataset.sync}};
+  dialog.addEventListener?.('close',()=>{conflicts=0});
   try{session=JSON.parse(localStorage.getItem(key))}catch{}
   function report(text){
     if(controls){
@@ -34,13 +37,31 @@ window.createN3twork = function(adapter) {
     if(!response.ok)throw Error('Sync paused · '+response.status);
     return response;
   }
-  function showError(e){
-    if(e.message==='Permission denied. Check your device role.')access=null;
-    report(e instanceof TypeError || e.name==='TimeoutError'?'Offline · retrying':e.message);
+  // Boards edited here that the computer does not have yet. A viewer never sends any.
+  async function waiting(client){
+    if(access?.role==='viewer')return 0;
+    const d=adapter.load();let count=0;
+    for(const id of Object.keys(d.boards)){
+      const board=snapshot(d,id),base=d.network?.[id];
+      if(!board||base?.hidden||d.seeds?.[id]&&!base)continue;
+      if(base?.url!==client.url||base.hash!==await fingerprint(board))count++;
+    }
+    return count;
+  }
+  const boards=n=>n+(n===1?' board':' boards');
+  async function showError(e){
+    if(!(e instanceof TypeError||e.name==='TimeoutError')){
+      mark('waiting');
+      if(e.message==='Permission denied. Check your device role.')access=null;
+      return report(e.message);
+    }
+    let count=0;try{if(session)count=await waiting(session)}catch{}
+    mark(count?'waiting':'');
+    report('Offline · '+(count?boards(count)+' saved here, waiting':'nothing waiting'));
   }
   get('netOpen').onclick=()=>{adapter.hideMenu();dialog.showModal()};
   get('netStop').onclick=()=>{
-    access=null;session=null;localStorage.removeItem(key);
+    access=null;session=null;localStorage.removeItem(key);mark('');
     report('Disconnected. Local copies remain. Revoke this device on the laptop.');
   };
   get('netPair').onclick=async()=>{
@@ -117,6 +138,7 @@ window.createN3twork = function(adapter) {
       d.boards[id]={name:incoming.name,created:incoming.created,updated:incoming.updated};
       d.objs[id]=Object.fromEntries(incoming.items.map(item=>[item.id,item]));
       (d.network??={})[id]={url:client.url,rev:remote.rev,hash:nextHash};
+      if(copy)conflicts++;
       adapter.save(d,hash!==nextHash?id:null,copy);
       return;
     }
@@ -151,17 +173,20 @@ window.createN3twork = function(adapter) {
         if(!['viewer','editor','admin'].includes(current.role)){access=null;throw Error('Unknown device role.')}
         access=current;
       }
-      if(access.paused){report('Board access paused.');return}
+      if(access.paused){mark('waiting');report('Board access paused.');return}
       const heads=await (await request(client,'/boards')).json();
       if(!active(client))return;
       adapter.heads?.(heads);
       if(access.role==='viewer'){
+        mark('');
         report('Last check '+new Date().toLocaleTimeString()+' · Download only. Edits stay local.');
         return;
       }
       const remote=new Map(heads.map(b=>[b.id,b]));
       const ids=new Set([...Object.keys(adapter.load().boards),...remote.keys()]);
       let error;
+      const unsent=await waiting(client);
+      if(unsent){mark('waiting');report('Sending '+boards(unsent)+'…')}
       for(const id of ids){
         if(!active(client))return;
         try{await reconcile(client,id,remote.get(id))}
@@ -171,7 +196,10 @@ window.createN3twork = function(adapter) {
         }
       }
       if(error)throw error;
-      if(active(client))report('Last check '+new Date().toLocaleTimeString());
+      if(active(client)){
+        mark(conflicts?'conflict':'');
+        report(conflicts?'Conflict · both versions kept, check your boards':'Synced · '+new Date().toLocaleTimeString());
+      }
     }catch(e){if(client===session)showError(e)}
     finally{busy=false}
   }
