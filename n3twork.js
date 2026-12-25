@@ -50,12 +50,13 @@ window.createN3twork = function(adapter) {
   }
   const boards=n=>n+(n===1?' board':' boards');
   async function showError(e){
-    mark('waiting');
     if(!(e instanceof TypeError||e.name==='TimeoutError')){
+      mark('waiting');
       if(e.message==='Permission denied. Check your device role.')access=null;
       return report(e.message);
     }
     let count=0;try{if(session)count=await waiting(session)}catch{}
+    mark(count?'waiting':'');
     report('Offline · '+(count?boards(count)+' saved here, waiting':'nothing waiting'));
   }
   get('netOpen').onclick=()=>{adapter.hideMenu();dialog.showModal()};
